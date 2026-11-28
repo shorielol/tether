@@ -2,13 +2,17 @@ import SwiftUI
 import TetherSnapshot
 import WidgetKit
 
-/// The Now widget, the Charge ring for under the clock, and the recording card. They show this morning's numbers once the phone
-/// has seen the night end (AppModel.morningPass), and dashes from 04:00 until the next night is scored.
+/// Tether's widgets: Now (lock screen and home), Tonight, Charge (ring, date line, orb), last night's sleep
+/// and resting heart rate for under the clock, and the recording and workout Live Activities. The morning
+/// numbers show once the phone has seen the night end, and dashes from 04:00 until the next night is scored.
 @main
 struct TetherWidgetBundle: WidgetBundle {
     var body: some Widget {
         NowWidget()
+        TonightWidget()
         ChargeWidget()
+        SleepWidget()
+        RestingWidget()
         RecordingLiveActivity()
         WorkoutLiveActivity()
     }
@@ -16,20 +20,9 @@ struct TetherWidgetBundle: WidgetBundle {
 
 // MARK: - Timeline
 
-struct MorningEntry: TimelineEntry {
-    let date: Date
-    let snapshot: MorningSnapshot?
-
-    /// The snapshot only while it belongs to this wake day; yesterday's numbers never show as today's.
-    var fresh: MorningSnapshot? {
-        guard let snapshot, snapshot.isFresh(at: date) else { return nil }
-        return snapshot
-    }
-}
-
 struct MorningProvider: TimelineProvider {
-    static let sample = MorningSnapshot(wakeDay: WakeDay.key(for: .now), savedAt: 0, sleepMin: 437, rest: 81,
-                                        charge: 67, baselineNights: 6, restingHR: 52)
+    static let sample = MorningSnapshot(wakeDay: WakeDay.key(for: .now), savedAt: 0, sleepMin: 377, rest: 81,
+                                        charge: 76, baselineNights: 6, restingHR: 51)
 
     func placeholder(in context: Context) -> MorningEntry {
         MorningEntry(date: .now, snapshot: Self.sample)
@@ -55,53 +48,59 @@ struct MorningProvider: TimelineProvider {
 struct ChargeWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "tether.charge", provider: MorningProvider()) { entry in
-            ChargeView(snapshot: entry.fresh)
-                .containerBackground(for: .widget) {}
-                .widgetURL(URL(string: "tether://today"))
+            ChargeWidgetBody(entry: entry).widgetURL(URL(string: "tether://today"))
         }
         .configurationDisplayName("Charge")
         .description("This morning's Charge, once you're up.")
+        .supportedFamilies([.accessoryCircular, .accessoryInline, .systemSmall])
+    }
+}
+
+private struct ChargeWidgetBody: View {
+    let entry: MorningEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        ChargeFace(snapshot: entry.fresh, family: family)
+            .containerBackground(for: .widget) {
+                if family == .systemSmall {
+                    AuroraWidgetBackground(tint: WidgetPalette.zone(WidgetPalette.zoneName(entry.fresh?.charge.map { Int($0.rounded()) })))
+                }
+            }
+    }
+}
+
+struct SleepWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "tether.sleep", provider: MorningProvider()) { entry in
+            SleepFace(snapshot: entry.fresh)
+                .containerBackground(for: .widget) {}
+                .widgetURL(URL(string: "tether://sleep"))
+        }
+        .configurationDisplayName("Sleep")
+        .description("How long you slept last night.")
         .supportedFamilies([.accessoryCircular])
     }
 }
 
-// MARK: - Views
-
-private let dash = "–"
-
-struct ChargeView: View {
-    let snapshot: MorningSnapshot?
-
-    var body: some View {
-        if let snapshot, let charge = snapshot.charge {
-            ring(value: charge / 100, centre: "\(Int(charge.rounded()))")
-        } else if let snapshot {
-            // Baseline still filling: show how many of the 4 nights are in.
-            let needed = MorningSnapshot.chargeNightsNeeded
-            ring(value: snapshot.chargeProgress, centre: "\(min(snapshot.baselineNights, needed))/\(needed)", small: true)
-        } else {
-            ring(value: 0, centre: dash)
+struct RestingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "tether.resting", provider: MorningProvider()) { entry in
+            RestingFace(snapshot: entry.fresh)
+                .containerBackground(for: .widget) {}
+                .widgetURL(URL(string: "tether://health"))
         }
-    }
-
-    private func ring(value: Double, centre: String, small: Bool = false) -> some View {
-        Gauge(value: value) {
-            Image(systemName: "bolt.fill")
-        } currentValueLabel: {
-            Text(centre).font(small ? .caption : .title3).fontWeight(.semibold).monospacedDigit()
-        }
-        .gaugeStyle(.accessoryCircular)
-        .widgetAccentable()
+        .configurationDisplayName("Resting heart rate")
+        .description("Last night's resting heart rate.")
+        .supportedFamilies([.accessoryCircular])
     }
 }
 
 // MARK: - Previews
 
-private let previewEntries: [MorningEntry] = [
-    MorningEntry(date: .now, snapshot: MorningProvider.sample),
-    MorningEntry(date: .now, snapshot: MorningSnapshot(wakeDay: WakeDay.key(for: .now), savedAt: 0, sleepMin: 402,
-                                                       rest: 70, charge: nil, baselineNights: 2, restingHR: 55)),
-    MorningEntry(date: .now, snapshot: nil),
-]
-
-#Preview("Charge", as: .accessoryCircular) { ChargeWidget() } timeline: { for e in previewEntries { e } }
+#Preview("Charge", as: .systemSmall) { ChargeWidget() } timeline: {
+    MorningEntry(date: .now, snapshot: MorningProvider.sample)
+}
+#Preview("Charge ring", as: .accessoryCircular) { ChargeWidget() } timeline: {
+    MorningEntry(date: .now, snapshot: MorningProvider.sample)
+}

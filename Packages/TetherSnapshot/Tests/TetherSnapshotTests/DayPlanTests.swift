@@ -57,4 +57,13 @@ struct DayPlanTests {
         #expect(changes == [Self.at(12), Self.at(13, 45), Self.at(15, 25), Self.at(16, 30), Self.at(18, 15),
                             Self.at(20, 15), Self.at(22, 15), Self.at(28), Self.at(32)])
     }
+
+    @Test func aPlanSavedBeforeRecentBedtimesStillReads() throws {
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.plan())) as? [String: Any] ?? [:]
+        json.removeValue(forKey: "recentBedtimes")
+        let old = try JSONSerialization.data(withJSONObject: json)
+        let plan = try JSONDecoder().decode(DayPlan.self, from: old)
+        #expect(plan.recentBedtimes.isEmpty)
+        #expect(plan.chargePercent == 76)
+    }
 }

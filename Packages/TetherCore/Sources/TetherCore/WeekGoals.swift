@@ -69,6 +69,13 @@ public struct WeekGoals: Codable, Equatable, Sendable {
                 GoalProgress(kind: .effort, done: effort, of: effortDays), GoalProgress(kind: .steps, done: steps, of: 7)]
     }
 
+    /// Whether each of the last `count` nights started by the bedtime goal (with its grace), oldest first.
+    public func recentBedtimes(_ nights: [NightSummary], count: Int = 4, calendar: Calendar = .current) -> [Bool] {
+        nights.filter { $0.sleepStart != nil }.sorted { $0.day < $1.day }.suffix(count).map { night in
+            Self.eveningMinutes(night.sleepStart ?? 0, calendar) <= Self.shifted(bedByMinute) + Self.bedGraceMinutes
+        }
+    }
+
     /// Minutes counted from noon, so 23:55 (1435) sits before 00:10 (1450).
     static func eveningMinutes(_ epoch: Int, _ calendar: Calendar) -> Int {
         let parts = calendar.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: TimeInterval(epoch)))

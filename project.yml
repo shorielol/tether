@@ -26,6 +26,7 @@ targets:
     sources:
       - App/iOS
       - App/Shared
+      - App/WidgetViews
     dependencies:
       - package: TetherCore
       - package: TetherFiles
@@ -63,6 +64,7 @@ targets:
     platform: iOS
     sources:
       - App/Widgets
+      - App/WidgetViews
     dependencies:
       - package: TetherSnapshot
     info:

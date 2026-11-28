@@ -79,4 +79,12 @@ struct WeekGoalsTests {
         let data = try JSONEncoder().encode(Self.goals)
         #expect(try JSONDecoder().decode(WeekGoals.self, from: data) == Self.goals)
     }
+
+    @Test func theLastFourBedtimesOldestFirst() {
+        let nights = [Self.night(22, slept: 8, bed: 1), Self.night(23, slept: 8, bed: 23, bedMinute: 55),
+                      Self.night(24, slept: 8, bed: 0, bedMinute: 10), Self.night(25, slept: 8, bed: 22, bedMinute: 40),
+                      Self.night(26, slept: 8, bed: 23)]
+        #expect(Self.goals.recentBedtimes(nights, calendar: Self.calendar) == [true, false, true, true])
+        #expect(Self.goals.recentBedtimes([], calendar: Self.calendar).isEmpty)
+    }
 }

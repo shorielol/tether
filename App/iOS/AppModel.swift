@@ -869,7 +869,7 @@ final class AppModel {
                            sharpest: forecast?.bestWindow, dipMinute: forecast?.dipMinute,
                            coffeeByMinute: forecast?.coffeeCutoffMinute, napWindow: forecast?.napWindow, energy: energy,
                            bedtimeAt: bedtimeAt, needMin: coach?.need.totalMin, alarmAt: alarmAt,
-                           alarmConfirmed: alarmAt != nil && confirmed)
+                           alarmConfirmed: alarmAt != nil && confirmed, recentBedtimes: goals.recentBedtimes(nights))
         dayPlan = plan
         guard let store = SnapshotStore.shared() else { return }
         if (try? store.writePlan(plan)) == true { WidgetCenter.shared.reloadAllTimelines() }

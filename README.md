@@ -40,7 +40,7 @@ Then open Tether, pick your strap and accept the pairing prompt. If the strap is
 - Workouts found from heart rate and motion, an energy forecast for the day, a morning check-up of things like late coffee, and trends over 7, 30 and 90 days.
 - Ask questions about your numbers. Answers come from Apple's on-device model where Apple Intelligence is on, and from written explanations where it isn't.
 - A Now card at the top of Today that follows the same plan as the widget, and a wear streak: days in a row with at least 16 hours of heart rate.
-- Widgets: a Now widget that shows Charge in the morning, your plan during the day and bedtime in the evening, plus a Charge ring for the lock screen.
+- Widgets: Now (Charge in the morning, your plan through the day, bedtime in the evening, with today's energy curve on the medium size), a Charge orb, Tonight (bedtime and the last four nights), and lock-screen Charge, sleep and resting heart rate.
 - Weekly goals on Today (sleep a night, in bed by, Effort days, steps), started from your own numbers, with a recap on Sunday evening.
 - Live workouts from the + bar above the tabs: a zone dial with your heart rate, today's Effort against its target, steps for the run, time in zones, slide to end, and a Live Activity on the lock screen and Dynamic Island.
 - A rough VO₂ max (15.3 × your best minute ÷ resting heart rate), shown with its ± 5 and a 12-week trend, unlocked by one hard minute.

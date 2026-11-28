@@ -6,11 +6,21 @@ struct RootView: View {
 
     var body: some View {
         Group {
+            #if DEBUG
+            if UserDefaults.standard.bool(forKey: "tether.debugWidgets") {
+                WidgetGallery()
+            } else if model.onboarded {
+                MainTabs()
+            } else {
+                PairingFlow()
+            }
+            #else
             if model.onboarded {
                 MainTabs()
             } else {
                 PairingFlow()
             }
+            #endif
         }
         .background(TetherBrand.ink)
         .foregroundStyle(TetherBrand.text)
