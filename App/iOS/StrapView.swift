@@ -1,45 +1,51 @@
 import SwiftUI
 import TetherCore
 
+/// The pages the Strap sheet's rows open.
+enum StrapPage: Hashable {
+    case alarm, health, alert, bedtime, files, sync
+}
+
+/// The strap at a glance: one status card, the alarm as one line, and a row per setting that opens its
+/// own page. Anything that needs attention (a lapsing install, a declined data link) rises to the top.
 struct StrapView: View {
     @Environment(AppModel.self) private var model
     @State private var pairing = false
     @State private var confirmForget = false
     @State private var pickingFolder = false
+    @State private var path: [StrapPage] = []
 
     var body: some View {
-        TabScreen {
-            ScreenHeader(eyebrow: model.collector.dataLink == .ready ? "WHOOP 5.0 · heart rate and history"
-                                                                     : "WHOOP 5.0 · heart-rate link", title: "Strap")
-            if model.collector.isPaired {
-                LiveCard()
-                AlarmCard(alarm: model.collector.alarm)
-                HistoryCard()
-                GapAlertToggle()
-            } else {
-                VStack(alignment: .leading, spacing: 14) {
-                    NotYet(title: "No strap paired",
-                           detail: "Pair it when you have it. Your history starts at that moment.")
-                    PrimaryButton("Pair your strap", fullWidth: false) { pairing = true }
+        NavigationStack(path: $path) {
+            TabScreen {
+                ScreenHeader(eyebrow: "WHOOP 5.0", title: "Strap").padding(.top, 10)
+                if let expiry = model.installExpiry, expiry.needsReinstallSoon || expiry.isExpired {
+                    ExpiryCard(status: expiry)
                 }
-                .card()
+                if model.collector.isPaired || DebugFixture.isOn {
+                    StrapStatusCard(status: DebugFixture.isOn ? .fixture : StrapStatus(model.collector))
+                    StrapSyncButton()
+                    SectionLabel(text: "Alarm").padding(.top, 8)
+                    AlarmRow(alarm: model.collector.alarm)
+                } else {
+                    VStack(alignment: .leading, spacing: 14) {
+                        NotYet(title: "No strap paired",
+                               detail: "Pair it when you have it. Your history starts at that moment.")
+                        PrimaryButton("Pair your strap", fullWidth: false) { pairing = true }
+                    }
+                    .card()
+                }
+                SectionLabel(text: "Settings").padding(.top, 8)
+                settings
+                footer
             }
-            if HealthSync.isAvailable { AppleHealthCard(health: model.health) }
-            BedtimeCard(items: model.bedtimeItems)
-            FilesCard(picking: $pickingFolder)
-            VStack(alignment: .leading, spacing: 6) {
-                Label("Coverage, last 7 nights", systemImage: "chart.bar").font(.headline)
-                Text("Shows after your first night.")
-                    .font(.subheadline).foregroundStyle(TetherBrand.sub)
-            }
-            .card()
-            if let expiry = model.installExpiry { ExpiryCard(status: expiry) }
-            if model.collector.isPaired {
-                Button("Forget this strap", role: .destructive) { confirmForget = true }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: StrapPage.self) { page in
+                destination(page)
+                    .toolbarBackground(.hidden, for: .navigationBar)
             }
         }
+        .tint(TetherBrand.ember)
         .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { model.setFolder(url) }
         }
@@ -61,6 +67,90 @@ struct StrapView: View {
         } message: {
             Text(forgetMessage)
         }
+    }
+
+    private var settings: some View {
+        VStack(spacing: 0) {
+            if HealthSync.isAvailable {
+                SettingsRow(page: .health, icon: "heart.fill", tint: Self.rose, title: "Apple Health",
+                            value: model.health.isOn ? "On" : "Off")
+                RowDivider()
+            }
+            SettingsRow(page: .alert, icon: "bell.fill", tint: TetherBrand.headsUp, title: "Out-of-touch alert",
+                        value: model.gapAlerts ? "After 2 h" : "Off")
+            RowDivider()
+            SettingsRow(page: .bedtime, icon: "checkmark", tint: TetherBrand.good, title: "Bedtime check",
+                        value: bedtimeValue.text, valueTint: bedtimeValue.tint)
+            RowDivider()
+            SettingsRow(page: .files, icon: "folder.fill", tint: TetherBrand.dusk, title: "Files for your Mac",
+                        value: model.folderName == nil ? "Not set" : "iCloud",
+                        valueTint: model.folderError == nil ? TetherBrand.sub : TetherBrand.headsUp)
+            if model.collector.isPaired {
+                RowDivider()
+                SettingsRow(page: .sync, icon: "arrow.triangle.2.circlepath", tint: TetherBrand.text, title: "Sync details",
+                            value: syncValue.text, valueTint: syncValue.tint)
+            }
+        }
+        .glass(cornerRadius: 20)
+    }
+
+    @ViewBuilder private var footer: some View {
+        VStack(spacing: 8) {
+            if model.collector.isPaired {
+                Button("Forget this strap", role: .destructive) { confirmForget = true }
+                    .font(.subheadline)
+            }
+            if let expiry = model.installExpiry, !expiry.needsReinstallSoon, !expiry.isExpired {
+                Text("App renews on your Mac · next by \(expiry.expires.formatted(.dateTime.day().month()))")
+                    .font(.caption).foregroundStyle(TetherBrand.sub)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
+    }
+
+    @ViewBuilder private func destination(_ page: StrapPage) -> some View {
+        TabScreen {
+            switch page {
+            case .alarm:
+                ScreenHeader(eyebrow: "Strap", title: "Alarm")
+                AlarmCard(alarm: model.collector.alarm)
+            case .health:
+                ScreenHeader(eyebrow: "Strap", title: "Apple Health")
+                AppleHealthCard(health: model.health)
+            case .alert:
+                ScreenHeader(eyebrow: "Strap", title: "Out-of-touch alert")
+                GapAlertToggle()
+            case .bedtime:
+                ScreenHeader(eyebrow: "Strap", title: "Bedtime check")
+                BedtimeCard(items: model.bedtimeItems)
+            case .files:
+                ScreenHeader(eyebrow: "Strap", title: "Files for your Mac")
+                FilesCard(picking: $pickingFolder)
+            case .sync:
+                ScreenHeader(eyebrow: "Strap", title: "Sync details")
+                HistoryCard()
+                LiveCard()
+            }
+        }
+    }
+
+    static let rose = Color(red: 1, green: 112 / 255, blue: 136 / 255)
+
+    private var bedtimeValue: (text: String, tint: Color) {
+        let items = model.bedtimeItems
+        let warnings = items.filter { $0.status == .warn }.count
+        if warnings > 0 { return (warnings == 1 ? "1 to check" : "\(warnings) to check", TetherBrand.headsUp) }
+        if items.allSatisfy({ $0.status == .unknown }) { return ("–", TetherBrand.sub) }
+        return ("All good", TetherBrand.sub)
+    }
+
+    private var syncValue: (text: String, tint: Color) {
+        let collector = model.collector
+        if case .declined = collector.dataLink { return ("Needs you", TetherBrand.headsUp) }
+        if collector.lastHistoryOutcome == .saveFailed { return ("Retrying", TetherBrand.headsUp) }
+        guard let last = collector.lastHistorySync else { return ("Not yet", TetherBrand.sub) }
+        return (Date(timeIntervalSince1970: TimeInterval(last)).formatted(date: .omitted, time: .shortened), TetherBrand.sub)
     }
 }
 
@@ -136,10 +226,6 @@ private struct HistoryCard: View {
                 Text("Couldn't save the last sync. The strap keeps that data, so the next sync picks it up.")
                     .font(.footnote).foregroundStyle(TetherBrand.headsUp)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if collector.dataLink == .ready, !collector.isSyncingHistory {
-                Button("Sync now") { collector.syncHistoryNow() }
-                    .buttonStyle(.bordered)
             }
             if !collector.syncLog.isEmpty { SyncLogList(log: collector.syncLog) }
             if case .declined(let reason) = collector.dataLink {
