@@ -22,8 +22,8 @@ struct StrapView: View {
                 if let expiry = model.installExpiry, expiry.needsReinstallSoon || expiry.isExpired {
                     ExpiryCard(status: expiry)
                 }
-                if model.collector.isPaired || DebugFixture.isOn {
-                    StrapStatusCard(status: DebugFixture.isOn ? .fixture : StrapStatus(model.collector))
+                if model.collector.isPaired || Self.fixture != nil {
+                    StrapStatusCard(status: Self.fixture ?? StrapStatus(model.collector))
                     StrapSyncButton()
                     SectionLabel(text: "Alarm").padding(.top, 8)
                     AlarmRow(alarm: model.collector.alarm)
@@ -133,6 +133,15 @@ struct StrapView: View {
                 LiveCard()
             }
         }
+    }
+
+    /// Screenshot runs show a connected strap; release builds never do.
+    private static var fixture: StrapStatus? {
+        #if DEBUG
+        DebugFixture.isOn ? .fixture : nil
+        #else
+        nil
+        #endif
     }
 
     static let rose = Color(red: 1, green: 112 / 255, blue: 136 / 255)

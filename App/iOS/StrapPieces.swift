@@ -25,11 +25,13 @@ struct StrapStatus {
         self.isSyncingHistory = isSyncingHistory
     }
 
+    #if DEBUG
     /// For screenshot runs: a connected strap at 58%, synced two minutes ago.
     static var fixture: StrapStatus {
         StrapStatus(link: .connected, heartRate: DebugFixture.liveHeartRate, batteryPercent: 58,
                     lastHistorySync: Int(Date().timeIntervalSince1970) - 120, isSyncingHistory: false)
     }
+    #endif
 }
 
 /// The Strap sheet's status: battery as a ring, whether it's on your wrist, live heart rate, last sync.
