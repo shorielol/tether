@@ -300,8 +300,9 @@ struct StrapChip: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Circle().fill(color(collector)).frame(width: 8, height: 8)
-                Text(label(collector)).font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text(label(collector)).font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
             }
+            .fixedSize()
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .background(TetherBrand.cardFill, in: .capsule)

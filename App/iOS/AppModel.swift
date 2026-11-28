@@ -38,6 +38,13 @@ final class AppModel {
     private(set) var effort: EffortDetail?
     /// Today's steps from the strap's own counter; it fills in with each history sync.
     private(set) var steps: DailySteps?
+    /// Today's plan as the Now widget sees it, kept here for the Now card.
+    private(set) var dayPlan: DayPlan?
+    /// Days in a row with the strap on; nil until first read.
+    private(set) var streak: WearStreak?
+    /// Past days' wear hours, re-read every few minutes since a history sync can fill them in.
+    private var streakPast: (dayStart: Int, readAt: Date, hours: [Double])?
+    private static let streakPastRefresh: TimeInterval = 10 * 60
     @ObservationIgnored private var todayLoop: Task<Void, Never>?
     /// Scored nights, oldest first (last 30 days).
     private(set) var nights: [NightSummary] = []
@@ -414,7 +421,9 @@ final class AppModel {
                 let day = await Task.detached { DebugFixture.dayStreams() }.value
                 apply(await Self.analyse(hr: day.hr, rr: day.rr, gravity: [], profile: profile, window: day.window,
                                          now: day.window.upperBound, edits: workoutEdits))
+                publishPlan()
             }
+            streak = WearStreak(pastHours: Array(repeating: 20, count: 11), todayHours: 9)
             return
         }
         #endif
@@ -426,6 +435,7 @@ final class AppModel {
             while !Task.isCancelled {
                 await self?.refreshRecordingCard(canStart: true)
                 await self?.refreshToday()
+                await self?.refreshStreak()
                 await self?.scoreNights()
                 await self?.refreshMarks()
                 await self?.refreshJournal()
@@ -508,6 +518,19 @@ final class AppModel {
                                  window: start...now, now: now, edits: workoutEdits))
         let midnight = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
         if let counted = try? await sink.dailySteps(dayStart: midnight, now: now) { steps = counted }
+    }
+
+    /// Days in a row with the strap on. Today is read on every pass; the past days every few minutes.
+    func refreshStreak() async {
+        let now = Int(Date().timeIntervalSince1970)
+        let windows = WearStreak.dayWindows(endingAt: now, pastDays: WearStreak.lookbackDays)
+        guard let todayWindow = windows.last else { return }
+        let stale = streakPast.map { $0.dayStart != todayWindow.lowerBound || Date().timeIntervalSince($0.readAt) > Self.streakPastRefresh } ?? true
+        if stale, let hours = try? await sink.wearHours(in: Array(windows.dropLast())) {
+            streakPast = (todayWindow.lowerBound, .now, hours)
+        }
+        guard let past = streakPast, let today = try? await sink.wearHours(in: [todayWindow]).first else { return }
+        streak = WearStreak(pastHours: past.hours, todayHours: today)
     }
 
     /// Scores every night since pairing that hasn't been scored, plus yesterday and today again (their
@@ -685,7 +708,6 @@ final class AppModel {
     /// Today's plan for the Now widget: Charge, the energy forecast's times, bedtime and the alarm. Reloads the
     /// widgets only when something they show moved.
     private func publishPlan() {
-        guard let store = SnapshotStore.shared() else { return }
         let calendar = Calendar.current
         let dayStart = Int(calendar.startOfDay(for: .now).timeIntervalSince1970)
         let chargeNight = latestNight ?? lastNight
@@ -717,6 +739,8 @@ final class AppModel {
                            coffeeByMinute: forecast?.coffeeCutoffMinute, napWindow: forecast?.napWindow, energy: energy,
                            bedtimeAt: bedtimeAt, needMin: coach?.need.totalMin, alarmAt: alarmAt,
                            alarmConfirmed: alarmAt != nil && confirmed)
+        dayPlan = plan
+        guard let store = SnapshotStore.shared() else { return }
         if (try? store.writePlan(plan)) == true { WidgetCenter.shared.reloadAllTimelines() }
     }
 

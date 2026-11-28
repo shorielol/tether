@@ -39,6 +39,7 @@ Then open Tether, pick your strap and accept the pairing prompt. If the strap is
 - Double-tap the strap to mark a moment, then name it. After a few marks with the same name, Tether shows what it usually does to your heart rate.
 - Workouts found from heart rate and motion, an energy forecast for the day, a morning check-up of things like late coffee, and trends over 7, 30 and 90 days.
 - Ask questions about your numbers. Answers come from Apple's on-device model where Apple Intelligence is on, and from written explanations where it isn't.
+- A Now card at the top of Today that follows the same plan as the widget, and a wear streak: days in a row with at least 16 hours of heart rate.
 - Widgets: a Now widget that shows Charge in the morning, your plan during the day and bedtime in the evening, plus a Charge ring for the lock screen.
 - A Mac app that reads the day files the iPhone writes to an iCloud Drive folder you choose.
 

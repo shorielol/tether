@@ -1,5 +1,6 @@
 import SwiftUI
 import TetherCore
+import TetherSnapshot
 
 /// The screens a Today card opens.
 enum TodayDetail: String, Hashable {
@@ -88,19 +89,25 @@ struct TodayView: View {
             ScreenHeader(eyebrow: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)), title: "Today") {
                 HStack(spacing: 8) {
                     AskButton()
+                    if let streak = model.streak, streak.days > 0 { StreakChip(streak: streak) }
                     StrapChip { showingStrap = true }
                 }
             }
+            NowCard(plan: model.dayPlan)
+                .padding(.top, 6)
             ScoreStrip(charge: charge, chargeBand: Self.band(model.nights, before: chargeNight) { $0.charge },
                        progress: model.baseline, night: night, sleepBand: sleepBand, effort: model.today?.effort)
                 .padding(.top, 6)
-            StreamedText(text: DayLine.sentence(zone: charge.map(ChargeZone.init(charge:)),
-                                                nightsUntilCharge: model.baseline.nightsUntilCharge,
-                                                sleptMinutes: night?.totalSleepMin, sleepBand: sleepBand,
-                                                effort: model.today?.effort))
-                .font(.title3.weight(.medium))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 4)
+            // The Now card says what this sentence would; it stays for when there's no plan yet.
+            if NowSummary.make(at: Int(Date.now.timeIntervalSince1970), plan: model.dayPlan) == nil {
+                StreamedText(text: DayLine.sentence(zone: charge.map(ChargeZone.init(charge:)),
+                                                    nightsUntilCharge: model.baseline.nightsUntilCharge,
+                                                    sleptMinutes: night?.totalSleepMin, sleepBand: sleepBand,
+                                                    effort: model.today?.effort))
+                    .font(.title3.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, 4)
+            }
             if model.journalDue {
                 Button { showingCheckUp = true } label: {
                     Label("Quick check up", systemImage: "checklist").font(.subheadline.weight(.semibold))
