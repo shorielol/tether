@@ -49,4 +49,9 @@ extension WhoopStoreSink {
         }
         return hours
     }
+
+    /// How many heart-rate readings a window holds and the newest one's time: changes when a sync adds any.
+    public func hrFingerprint(from: Int, to: Int) async throws -> (count: Int, maxTs: Int) {
+        try await openStore().hrFingerprint(deviceId: Self.deviceId, from: from, to: to)
+    }
 }

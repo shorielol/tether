@@ -40,6 +40,8 @@ final class AppModel {
     private(set) var steps: DailySteps?
     /// Today's plan as the Now widget sees it, kept here for the Now card.
     private(set) var dayPlan: DayPlan?
+    /// Apple Health, both ways, when switched on.
+    let health = HealthSync()
     /// Days in a row with the strap on; nil until first read.
     private(set) var streak: WearStreak?
     /// Past days' wear hours, re-read every few minutes since a history sync can fill them in.
@@ -437,6 +439,7 @@ final class AppModel {
                 await self?.refreshToday()
                 await self?.refreshStreak()
                 await self?.scoreNights()
+                await self?.syncHealth()
                 await self?.refreshMarks()
                 await self?.refreshJournal()
                 await self?.refreshSpO2()
@@ -520,6 +523,11 @@ final class AppModel {
         if let counted = try? await sink.dailySteps(dayStart: midnight, now: now) { steps = counted }
     }
 
+    /// Writes new nights, heart rate and workouts to Apple Health and reads the phone's steps.
+    func syncHealth(force: Bool = false) async {
+        await health.run(nights: nights, workouts: workouts, sink: sink, pairedAt: collector.pairedAt, force: force)
+    }
+
     /// Days in a row with the strap on. Today is read on every pass; the past days every few minutes.
     func refreshStreak() async {
         let now = Int(Date().timeIntervalSince1970)
@@ -578,6 +586,7 @@ final class AppModel {
         }
         await refreshToday()
         await scoreNights()
+        await syncHealth(force: true)
         syncsFinished += 1
     }
 

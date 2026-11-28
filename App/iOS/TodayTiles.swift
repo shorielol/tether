@@ -58,7 +58,7 @@ struct TodayTiles: View {
         case .steps:
             DetailLink(.effort, source: "tile-steps") {
                 Tile(icon: "figure.walk", value: model.steps.flatMap { $0.hasData ? $0.total.formatted() : nil },
-                     label: "Steps")
+                     label: model.health.phoneSteps.map { "Steps · iPhone \($0.formatted())" } ?? "Steps")
             }
         case .stress: DetailLink(.stress) { stress }
         case .sharpest:

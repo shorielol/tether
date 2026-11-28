@@ -26,6 +26,23 @@ struct WorkoutsCard: View {
                 Button { editing = workout } label: { row(workout) }.buttonStyle(.plain)
                 if workout.id != model.workouts.last?.id { Divider().overlay(TetherBrand.cardStroke) }
             }
+            if !model.health.otherWorkouts.isEmpty {
+                SectionLabel(text: "From other apps").padding(.top, 12)
+                ForEach(model.health.otherWorkouts) { other in
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(other.name).font(.subheadline.weight(.semibold))
+                            Text(other.app).font(.caption).foregroundStyle(TetherBrand.sub)
+                        }
+                        Spacer()
+                        Text(other.start.formatted(date: .omitted, time: .shortened) + " · "
+                             + Duration.seconds(other.end.timeIntervalSince(other.start)).formatted(.units(allowed: [.hours, .minutes], width: .narrow)))
+                            .font(.subheadline).foregroundStyle(TetherBrand.sub).monospacedDigit()
+                    }
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                }
+            }
         }
         .card()
         .sheet(item: $editing) { workout in

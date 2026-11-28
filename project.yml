@@ -41,6 +41,8 @@ targets:
         UIBackgroundModes: [bluetooth-central]
         NSBluetoothAlwaysUsageDescription: "Tether reads your strap's heart rate over Bluetooth, all night, and keeps it on your phone."
         NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: "Tether reads your iPhone's steps and workouts from other apps, to show them next to the strap's."
+        NSHealthUpdateUsageDescription: "Tether saves the strap's sleep, heart rate, HRV, breathing rate and workouts to Apple Health, if you turn it on."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
           - CFBundleURLName: com.shorielol.tether
@@ -49,6 +51,8 @@ targets:
       path: App/iOS/TetherPhone.entitlements
       properties:
         com.apple.security.application-groups: [group.com.shorielol.tether]
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.shorielol.tether

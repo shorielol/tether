@@ -33,6 +33,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Tether reads your strap's heart rate over Bluetooth, all night, and keeps it on your phone.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Tether reads your iPhone's steps and workouts from other apps, to show them next to the strap's.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Tether saves the strap's sleep, heart rate, HRV, breathing rate and workouts to Apple Health, if you turn it on.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>

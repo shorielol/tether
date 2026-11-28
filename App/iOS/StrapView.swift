@@ -24,6 +24,7 @@ struct StrapView: View {
                 }
                 .card()
             }
+            if HealthSync.isAvailable { AppleHealthCard(health: model.health) }
             BedtimeCard(items: model.bedtimeItems)
             FilesCard(picking: $pickingFolder)
             VStack(alignment: .leading, spacing: 6) {

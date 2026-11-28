@@ -44,6 +44,8 @@ public struct NightSummary: Sendable, Equatable, Identifiable {
     public let disturbances: Int?
     public let restingHR: Int?
     public let hrv: Double?
+    /// Overnight HRV as SDNN (ms), the measure Apple Health stores. `hrv` is RMSSD.
+    public let hrvSDNN: Double?
     public let respRate: Double?
     /// Charge (0–100). Nil until the baseline has `Baselines.minNightsSeed` nights.
     public let charge: Double?
@@ -65,7 +67,8 @@ public struct NightSummary: Sendable, Equatable, Identifiable {
                 deepMin: Double?, remMin: Double?, lightMin: Double?, disturbances: Int?, restingHR: Int?,
                 hrv: Double?, respRate: Double?, charge: Double?, rest: Double?, drivers: [Driver], stages: [Stage],
                 skinTempC: Double? = nil, skinTempDevC: Double? = nil, chargeInputs: ChargeInputs? = nil,
-                effort: Double? = nil) {
+                effort: Double? = nil, hrvSDNN: Double? = nil) {
+        self.hrvSDNN = hrvSDNN
         self.day = day
         self.sleepStart = sleepStart
         self.sleepEnd = sleepEnd
@@ -230,7 +233,7 @@ public enum DayScorer {
             stages: stages(main?.stages ?? []),
             skinTempC: daily.skinTempC, skinTempDevC: daily.skinTempDevC,
             chargeInputs: ChargeInputs.from(daily: daily, rest: result.restScore, baselines: baselines(history: history)),
-            effort: daily.strain)
+            effort: daily.strain, hrvSDNN: daily.avgSdnn)
     }
 
     static func stages(_ segments: [StageSegment]) -> [NightSummary.Stage] {
@@ -250,7 +253,7 @@ public enum DayScorer {
             remMin: daily.remMin, lightMin: daily.lightMin, disturbances: daily.disturbances,
             restingHR: daily.restingHr, hrv: daily.avgHrv, respRate: daily.respRateBpm,
             charge: daily.recovery, rest: nil, drivers: [], stages: Self.stages(stages),
-            skinTempC: daily.skinTempC, skinTempDevC: daily.skinTempDevC, effort: daily.strain)
+            skinTempC: daily.skinTempC, skinTempDevC: daily.skinTempDevC, effort: daily.strain, hrvSDNN: daily.avgSdnn)
     }
 }
 

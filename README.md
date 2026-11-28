@@ -41,6 +41,7 @@ Then open Tether, pick your strap and accept the pairing prompt. If the strap is
 - Ask questions about your numbers. Answers come from Apple's on-device model where Apple Intelligence is on, and from written explanations where it isn't.
 - A Now card at the top of Today that follows the same plan as the widget, and a wear streak: days in a row with at least 16 hours of heart rate.
 - Widgets: a Now widget that shows Charge in the morning, your plan during the day and bedtime in the evening, plus a Charge ring for the lock screen.
+- Apple Health, if you turn it on in the Strap sheet: Tether saves sleep stages, heart rate (one reading a minute), resting heart rate, HRV, breathing rate and workouts, and shows your iPhone's own steps and other apps' workouts.
 - A Mac app that reads the day files the iPhone writes to an iCloud Drive folder you choose.
 
 ## Your data
