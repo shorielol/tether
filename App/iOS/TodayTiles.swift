@@ -1,27 +1,75 @@
 import SwiftUI
 import TetherCore
 
+/// The six tiles below the scores, in the order you arranged them.
+enum TileKind: String, CaseIterable, Sendable {
+    case hrv, steps, stress, sharpest, bedtime, marks
+
+    /// The saved order, with any tile missing from it put back at the end.
+    static func order(_ saved: String) -> [TileKind] {
+        let chosen = saved.split(separator: ",").compactMap { TileKind(rawValue: String($0)) }
+        var seen = Set<TileKind>()
+        let unique = chosen.filter { seen.insert($0).inserted }
+        return unique + allCases.filter { !seen.contains($0) }
+    }
+
+    static func saved(_ order: [TileKind]) -> String { order.map(\.rawValue).joined(separator: ",") }
+}
+
 /// Today below the scores: six icon tiles, one number each. Every tile opens its own screen, where the
-/// detail lives.
+/// detail lives. Press and hold a tile, then drag it onto another to reorder; the order is kept.
 struct TodayTiles: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage("tether.tiles.order") private var savedOrder = ""
+    @State private var moves = 0
 
     var body: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 3)
         LazyVGrid(columns: columns, spacing: 10) {
-            DetailLink(.recovery) { hrv }
-            DetailLink(.effort) {
+            ForEach(TileKind.order(savedOrder), id: \.self) { kind in
+                tile(kind)
+                    .draggable(kind.rawValue)
+                    .dropDestination(for: String.self) { items, _ in
+                        guard let moved = items.first.flatMap(TileKind.init(rawValue:)) else { return false }
+                        return move(moved, to: kind)
+                    }
+            }
+        }
+        .haptic(.selection, trigger: moves)
+        .animation(Motion.quick, value: savedOrder)
+    }
+
+    /// Puts `moved` where `target` sits, shifting the rest along.
+    private func move(_ moved: TileKind, to target: TileKind) -> Bool {
+        guard moved != target else { return false }
+        var order = TileKind.order(savedOrder)
+        guard let from = order.firstIndex(of: moved), let to = order.firstIndex(of: target) else { return false }
+        order.remove(at: from)
+        order.insert(moved, at: to)
+        savedOrder = TileKind.saved(order)
+        moves += 1
+        return true
+    }
+
+    @ViewBuilder private func tile(_ kind: TileKind) -> some View {
+        switch kind {
+        case .hrv: DetailLink(.recovery, source: "tile-hrv") { hrv }
+        case .steps:
+            DetailLink(.effort, source: "tile-steps") {
                 Tile(icon: "figure.walk", value: model.steps.flatMap { $0.hasData ? $0.total.formatted() : nil },
                      label: "Steps")
             }
-            DetailLink(.stress) { stress }
+        case .stress: DetailLink(.stress) { stress }
+        case .sharpest:
             DetailLink(.energy) {
                 Tile(icon: "bolt", value: model.energyForecast.map { clock($0.bestWindow.lowerBound) }, label: "Sharpest")
             }
-            DetailLink(.sleep) {
+        case .bedtime:
+            DetailLink(.sleep, source: "tile-bedtime") {
                 Tile(icon: "bed.double", value: model.sleepCoach.map { clock($0.bedtimeMinute) }, label: "Bedtime")
             }
+        case .marks:
             DetailLink(.marks) {
                 Tile(icon: "bookmark", value: model.collector.isPaired ? "\(model.marksToday.count)" : nil, label: "Marks")
             }

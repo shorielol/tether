@@ -23,6 +23,17 @@ public enum StrapHistoryOutcome: Equatable, Sendable {
     case saveFailed
 }
 
+/// How far a running sync has got: chunks saved and readings in them so far.
+public struct StrapSyncProgress: Equatable, Sendable {
+    public let chunks: Int
+    public let rows: Int
+
+    public init(chunks: Int, rows: Int) {
+        self.chunks = chunks
+        self.rows = rows
+    }
+}
+
 /// What one sync fetched and where its time went, so slow syncs can be told apart: time spent decoding
 /// and saving (the strap waits for each acknowledgement) against time spent waiting on the strap.
 public struct StrapSyncRecord: Codable, Equatable, Sendable {
@@ -58,6 +69,8 @@ public final class StrapHistorySession {
     static let endDataRange = 21..<29
 
     public var onFinish: ((StrapHistoryOutcome) -> Void)?
+    /// Called after each chunk is saved, with the running totals.
+    public var onProgress: ((StrapSyncProgress) -> Void)?
     public private(set) var isRunning = false
     public private(set) var rowsSaved = 0
     public private(set) var chunksSaved = 0
@@ -205,6 +218,7 @@ public final class StrapHistorySession {
         guard isRunning else { return }
         chunksSaved += 1
         chunksSinceRequest += 1
+        onProgress?(StrapSyncProgress(chunks: chunksSaved, rows: rowsSaved))
         write(whoop5HistoricalAckFrame(endData: endData, seq: nextSeq()))
     }
 

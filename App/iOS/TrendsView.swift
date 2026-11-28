@@ -63,6 +63,7 @@ private struct RangePicker: View {
         }
         .padding(4)
         .glass(cornerRadius: 22)
+        .haptic(.selection, trigger: days)
     }
 }
 
@@ -89,6 +90,7 @@ private struct TrendCard: View {
     let series: TrendSeries
     let days: Int
     @State private var shown = false
+    @State private var scrubbed: Date?
 
     private enum Style { case chargeBars, sleepBars, line }
 
@@ -148,11 +150,42 @@ private struct TrendCard: View {
     }
 
     @ViewBuilder private var chart: some View {
-        switch style {
-        case .chargeBars: chargeChart
-        case .sleepBars: sleepChart
-        case .line: lineChart
+        Group {
+            switch style {
+            case .chargeBars: chargeChart
+            case .sleepBars: sleepChart
+            case .line: lineChart
+            }
         }
+        .chartOverlay { proxy in scrubOverlay(proxy) }
+        .scrubbable($scrubbed)
+    }
+
+    /// The day nearest the finger while scrubbing.
+    private var scrubPoint: TrendSeries.Point? {
+        guard let scrubbed else { return nil }
+        return series.points.min {
+            abs(date($0.day).timeIntervalSince(scrubbed)) < abs(date($1.day).timeIntervalSince(scrubbed))
+        }
+    }
+
+    /// A line and a label over the scrubbed day, drawn on top so every chart style shares it.
+    @ViewBuilder private func scrubOverlay(_ proxy: ChartProxy) -> some View {
+        GeometryReader { geo in
+            if let point = scrubPoint, let plot = proxy.plotFrame,
+               let x = proxy.position(forX: date(point.day)) {
+                let frame = geo[plot]
+                let left = frame.minX + x
+                Rectangle().fill(TetherBrand.text.opacity(0.5))
+                    .frame(width: 1, height: frame.height)
+                    .position(x: left, y: frame.midY)
+                ScrubLabel(top: display(point.value),
+                           bottom: date(point.day).formatted(.dateTime.day().month(.abbreviated)))
+                    .fixedSize()
+                    .position(x: min(max(left, frame.minX + 44), frame.maxX - 44), y: frame.minY + 14)
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     /// Each day's Charge as a bar in its zone's colour; the best day at full strength, the rest softer.

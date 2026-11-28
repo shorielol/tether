@@ -113,3 +113,22 @@ struct StaggeredArrival: ViewModifier {
 extension View {
     func staggered(_ index: Int) -> some View { modifier(StaggeredArrival(index: index)) }
 }
+
+/// Haptics, quiet with calm motion like everything else that moves.
+struct CalmHaptic<Trigger: Equatable>: ViewModifier {
+    let feedback: SensoryFeedback
+    let trigger: Trigger
+    @Environment(\.calmMotion) private var calm
+
+    func body(content: Content) -> some View {
+        content.sensoryFeedback(feedback, trigger: trigger) { _, _ in !calm }
+    }
+}
+
+extension View {
+    /// A haptic each time `trigger` changes: `.selection` for taps and pills, `.success` when something
+    /// lands, `.warning` when a value sits outside your normal.
+    func haptic<Trigger: Equatable>(_ feedback: SensoryFeedback, trigger: Trigger) -> some View {
+        modifier(CalmHaptic(feedback: feedback, trigger: trigger))
+    }
+}

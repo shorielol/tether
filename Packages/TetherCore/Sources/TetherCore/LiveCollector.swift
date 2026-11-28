@@ -117,6 +117,8 @@ public final class LiveCollector {
     public private(set) var lastHistoryOutcome: StrapHistoryOutcome?
     /// The latest syncs, oldest first: what each fetched and how long it took. Kept across launches.
     public private(set) var syncLog: [StrapSyncRecord] = []
+    /// The running sync's progress, or nil when none is running.
+    public private(set) var historyProgress: StrapSyncProgress?
     /// Called when a history sync ends, so the app can rescore the days it filled in.
     @ObservationIgnored public var onHistorySynced: ((StrapHistoryOutcome) -> Void)?
     /// A double-tap on the strap: when it was tapped, and whether it's fresh enough to ask about now.
@@ -212,6 +214,8 @@ public final class LiveCollector {
             },
             now: now)
         session.onFinish = { [weak self] outcome in self?.finishHistory(outcome) }
+        session.onProgress = { [weak self] progress in self?.historyProgress = progress }
+        historyProgress = StrapSyncProgress(chunks: 0, rows: 0)
         history = session
         isSyncingHistory = true
         session.start()
@@ -299,6 +303,7 @@ public final class LiveCollector {
         historyIdle = nil
         if let session = history { logSync(session.record(outcome)) }
         history = nil
+        historyProgress = nil
         isSyncingHistory = false
         lastHistoryOutcome = outcome
         if outcome != .saveFailed {

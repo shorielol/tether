@@ -176,6 +176,18 @@ struct StrapHistorySyncTests {
         #expect(relaunched.syncLog == collector.syncLog)
     }
 
+    @Test func progressCountsUpWhileASyncRunsAndClearsAfter() async {
+        let source = FakeDataLinkSource()
+        let collector = pairedCollector(source, FakeSink(), defaults: makeDefaults())
+        source.send(.dataLink(.ready))
+        #expect(collector.historyProgress == StrapSyncProgress(chunks: 0, rows: 0))
+        await collector.receiveStrapFrames([HistoryFrames.start, HistoryFrames.record, HistoryFrames.end])
+        #expect(collector.historyProgress?.chunks == 1)
+        #expect((collector.historyProgress?.rows ?? 0) >= 1)
+        collector.historyWentQuiet()
+        #expect(collector.historyProgress == nil)
+    }
+
     @Test func theSyncRecordKeepsOnlyTheLatestFew() {
         let source = FakeDataLinkSource()
         let collector = pairedCollector(source, FakeSink(), defaults: makeDefaults())

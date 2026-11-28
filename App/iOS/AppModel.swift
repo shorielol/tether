@@ -540,6 +540,29 @@ final class AppModel {
         publishMorning(night: latest, baselineNights: scoredNightCount)
     }
 
+    /// Pull to sync: read the strap now and wait until it's done, or until no new readings have come for
+    /// a few seconds (a strap with nothing left can take a minute to say so), then refresh Today.
+    func syncNow() async {
+        collector.syncHistoryNow()
+        let started = Date()
+        var lastRows = -1
+        var lastChange = Date()
+        while collector.isSyncingHistory, Date().timeIntervalSince(started) < Self.pullSyncLimit {
+            let rows = collector.historyProgress?.rows ?? 0
+            if rows != lastRows { lastRows = rows; lastChange = .now }
+            if Date().timeIntervalSince(lastChange) > Self.pullQuietSeconds { break }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        await refreshToday()
+        await scoreNights()
+        syncsFinished += 1
+    }
+
+    /// Bumped each time a pulled sync ends, for the success haptic.
+    private(set) var syncsFinished = 0
+    private static let pullSyncLimit: TimeInterval = 90
+    private static let pullQuietSeconds: TimeInterval = 6
+
     /// The nights already scored and the baseline count, straight from the store without rescoring.
     func loadStoredNights() async {
         let today = Calendar.current.startOfDay(for: .now)

@@ -36,6 +36,7 @@ struct ChargeOrb: View {
         .background { glow.allowsHitTesting(false) }
         .frame(maxWidth: .infinity)
         .entrance($shown, Motion.draw, delay: 0.1)
+        .haptic(.impact(flexibility: .soft, intensity: 0.6), trigger: shown && charge != nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibility)
     }

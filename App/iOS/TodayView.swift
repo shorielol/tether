@@ -110,12 +110,14 @@ struct TodayView: View {
             if let today = model.today, !today.isEmpty {
                 DetailLink(.effort, source: "effort-ribbon") {
                     TodayRibbon(today: today, sleep: Self.sleepSpan(night), now: Int(Date.now.timeIntervalSince1970),
-                                live: model.liveHeartRate, beat: model.collector.lastSampleAt, marks: model.marksToday)
+                                live: model.liveHeartRate, marks: model.marksToday)
                 }
             }
             TodayTiles()
             SyncLine().frame(maxWidth: .infinity)
         }
+        .refreshable { await model.syncNow() }
+        .haptic(.success, trigger: model.syncsFinished)
     }
 
     /// Your normal for a night measure, from the nights before the one shown.
@@ -142,6 +144,7 @@ struct DetailLink<Label: View>: View {
     @ViewBuilder var label: Label
     @Environment(\.openDetail) private var openDetail
     @Environment(\.detailZoom) private var zoom
+    @State private var taps = 0
 
     init(_ detail: TodayDetail, source: String? = nil, cornerRadius: CGFloat? = 24, @ViewBuilder label: () -> Label) {
         self.detail = detail
@@ -153,7 +156,7 @@ struct DetailLink<Label: View>: View {
     var body: some View {
         Group {
             if let openDetail, let zoom {
-                Button { openDetail(detail, source) } label: {
+                Button { taps += 1; openDetail(detail, source) } label: {
                     if let cornerRadius {
                         label.environment(\.opensDetail, true)
                             .matchedTransitionSource(id: source, in: zoom) { $0.clipShape(.rect(cornerRadius: cornerRadius)) }
@@ -166,6 +169,7 @@ struct DetailLink<Label: View>: View {
             }
         }
         .buttonStyle(.plain)
+        .haptic(.selection, trigger: taps)
         .accessibilityHint("Opens more detail")
     }
 }

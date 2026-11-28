@@ -142,12 +142,12 @@ struct TodayRibbon: View {
     let now: Int
     /// Live heart rate while the strap is connected; nil shows the day's range instead.
     var live: Int?
-    /// Changes with every sample, so the heart beats as they arrive.
-    var beat: Int?
     /// Moments marked by double-tapping the strap, drawn as pins.
     var marks: [Int] = []
 
     @State private var drawn = false
+    /// The moment under a finger pressed on the chart, while scrubbing.
+    @State private var scrubbed: Date?
 
     private var dayStart: Int {
         Int(Calendar.current.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(today.window.lowerBound))).timeIntervalSince1970)
@@ -165,8 +165,7 @@ struct TodayRibbon: View {
                 Spacer()
                 if let live {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Image(systemName: "heart.fill").font(.footnote).foregroundStyle(TetherBrand.ember)
-                            .symbolEffect(.bounce, value: beat)
+                        HeartBeat(bpm: live).font(.footnote).foregroundStyle(TetherBrand.ember)
                         Text("\(live)").font(.headline).monospacedDigit().contentTransition(.numericText())
                         Text("bpm now").font(.footnote).foregroundStyle(TetherBrand.sub)
                     }
@@ -217,6 +216,16 @@ struct TodayRibbon: View {
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                     .accessibilityLabel("Marked at \(date(mark).formatted(date: .omitted, time: .shortened))")
             }
+            if let reading = scrubReading {
+                RuleMark(x: .value("Reading", date(reading.ts)))
+                    .foregroundStyle(TetherBrand.text.opacity(0.6))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+                    .annotation(position: .top, spacing: 4,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        ScrubLabel(top: "\(Int(reading.bpm.rounded())) bpm",
+                                   bottom: date(reading.ts).formatted(date: .omitted, time: .shortened))
+                    }
+            }
             RuleMark(x: .value("Now", date(now)))
                 .foregroundStyle(Color.white.opacity(0.3))
                 .lineStyle(StrokeStyle(lineWidth: 1))
@@ -235,7 +244,17 @@ struct TodayRibbon: View {
             }
         }
         .chartYAxis(.hidden)
+        .scrubbable($scrubbed)
         .accessibilityLabel(summary)
+    }
+
+    /// The minute nearest the finger while scrubbing, or nil.
+    private var scrubReading: (ts: Int, bpm: Double)? {
+        guard let scrubbed else { return nil }
+        let target = Int(scrubbed.timeIntervalSince1970)
+        guard let point = today.minuteSeries.min(by: { abs($0.ts - target) < abs($1.ts - target) }),
+              abs(point.ts - target) <= 15 * 60 else { return nil }
+        return (point.ts, point.bpm)
     }
 
     /// Consecutive minutes in the same zone, merged so the strip is a handful of marks, not hundreds.
@@ -324,7 +343,9 @@ struct SyncLine: View {
         if collector.isSyncingHistory {
             HStack(spacing: 8) {
                 GooeyDots()
-                Text("Updating from your strap…")
+                Text(syncingText(collector.historyProgress))
+                    .contentTransition(.numericText())
+                    .animation(.snappy, value: collector.historyProgress?.rows)
             }
             .font(.caption.weight(.medium)).foregroundStyle(TetherBrand.sub)
             .padding(.horizontal, 12).padding(.vertical, 7)
@@ -334,6 +355,11 @@ struct SyncLine: View {
             Text("Updated from your strap \(Self.when(last))")
                 .font(.caption).foregroundStyle(TetherBrand.sub)
         }
+    }
+
+    private func syncingText(_ progress: StrapSyncProgress?) -> String {
+        guard let rows = progress?.rows, rows > 0 else { return "Updating from your strap…" }
+        return "Updating from your strap · \(rows.formatted()) readings"
     }
 
     private static func when(_ ts: Int) -> String {
@@ -369,5 +395,43 @@ struct GooeyDots: View {
         }
         .frame(width: 26, height: 12)
         .accessibilityHidden(true)
+    }
+}
+
+/// A heart that beats at your live heart rate. Still when there's no live reading, or with calm motion.
+struct HeartBeat: View {
+    let bpm: Int?
+    @Environment(\.calmMotion) private var calm
+
+    var body: some View {
+        TimelineView(.animation(paused: calm || bpm == nil)) { context in
+            Image(systemName: "heart.fill")
+                .scaleEffect(scale(at: context.date))
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// A quick swell at the start of each beat, then rest.
+    private func scale(at date: Date) -> CGFloat {
+        guard !calm, let bpm, bpm > 0 else { return 1 }
+        let beat = date.timeIntervalSinceReferenceDate * Double(bpm) / 60
+        let phase = beat - beat.rounded(.down)
+        return 1 + 0.22 * CGFloat(exp(-pow(phase * 6, 2)))
+    }
+}
+
+/// The small glass label that rides above a scrubbed chart.
+struct ScrubLabel: View {
+    let top: String
+    let bottom: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(top).font(.caption.weight(.semibold)).monospacedDigit()
+            Text(bottom).font(.caption2).foregroundStyle(TetherBrand.sub)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(TetherBrand.ink.opacity(0.85), in: .rect(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(TetherBrand.cardStroke))
     }
 }

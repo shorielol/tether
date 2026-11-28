@@ -8,6 +8,15 @@ import TetherCore
 struct HealthView: View {
     @Environment(AppModel.self) private var model
     @State private var open: String?
+    /// Set once when the screen shows a warning, for one warning haptic.
+    @State private var warned = false
+
+    private static func isOff(_ warning: HealthMonitor.Warning) -> Bool {
+        switch warning {
+        case .mild, .raised: true
+        default: false
+        }
+    }
 
     var body: some View {
         let vitals = HealthVital.compute(latest: model.lastNight, history: model.nights)
@@ -30,6 +39,9 @@ struct HealthView: View {
                     .font(.footnote).foregroundStyle(TetherBrand.sub)
             }
         }
+        .haptic(.selection, trigger: open)
+        .haptic(.warning, trigger: warned)
+        .task(id: monitor?.warning) { if let monitor, Self.isOff(monitor.warning) { warned = true } }
         #if DEBUG
         // `-tether.debugOpen "Resting HR"` opens a tile, for screenshots without taps.
         .onAppear { if let name = UserDefaults.standard.string(forKey: "tether.debugOpen") { open = name } }
@@ -410,6 +422,7 @@ private struct WeekChart: View {
     let vital: HealthVital
     var tint: Color = TetherBrand.dusk
     @State private var drawn = false
+    @State private var scrubbed: String?
 
     private static let dayKey: DateFormatter = {
         let formatter = DateFormatter()
@@ -450,6 +463,16 @@ private struct WeekChart: View {
                 PointMark(x: .value("Night", weekday(last.day)), y: .value(vital.name, last.value))
                     .foregroundStyle(tint).symbolSize(50)
             }
+            if let scrubbed {
+                let value = points.first { weekday($0.day) == scrubbed }?.value
+                RuleMark(x: .value("Night", scrubbed))
+                    .foregroundStyle(TetherBrand.text.opacity(0.5))
+                    .annotation(position: .top, spacing: 2,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+                        ScrubLabel(top: value.map { "\(VitalFormat.number($0, vital)) \(vital.unit)" } ?? "–",
+                                   bottom: scrubbed)
+                    }
+            }
         }
         .chartXScale(domain: vital.recent.map { weekday($0.day) })
         .chartYScale(domain: yDomain)
@@ -461,6 +484,7 @@ private struct WeekChart: View {
             GeometryReader { geo in Rectangle().frame(width: drawn ? geo.size.width : 0) }
         }
         .entrance($drawn, Motion.draw, delay: 0.25)
+        .scrubbable($scrubbed)
         .accessibilityLabel(summary)
     }
 
