@@ -81,7 +81,20 @@ extension NowSummary.Opens {
     }
 }
 
-/// Days in a row with the strap on, beside the strap chip. The flame lights once today has counted.
+/// Tether's two linked rings, small: ember and dusk once today has counted, grey until then.
+private struct LinkedRings: View {
+    let lit: Bool
+
+    var body: some View {
+        HStack(spacing: -5) {
+            Circle().stroke(lit ? TetherBrand.ember : TetherBrand.sub, lineWidth: 2.2).frame(width: 11, height: 11)
+            Circle().stroke(lit ? TetherBrand.dusk : TetherBrand.sub, lineWidth: 2.2).frame(width: 11, height: 11)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Days in a row with the strap on, beside the strap chip. The rings light once today has counted.
 struct StreakChip: View {
     let streak: WearStreak
     @State private var explaining = false
@@ -89,11 +102,10 @@ struct StreakChip: View {
     var body: some View {
         Button { explaining = true } label: {
             HStack(spacing: 5) {
-                Image(systemName: "flame.fill")
-                    .foregroundStyle(streak.todayCounted ? TetherBrand.ember : TetherBrand.sub)
-                    .symbolEffect(.bounce, value: streak.todayCounted)
+                LinkedRings(lit: streak.todayCounted)
                 Text("\(streak.days)")
                     .font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text(streak.days == 1 ? "day" : "days").font(.subheadline).foregroundStyle(TetherBrand.sub)
                     .lineLimit(1)
                     .contentTransition(.numericText(value: Double(streak.days)))
             }

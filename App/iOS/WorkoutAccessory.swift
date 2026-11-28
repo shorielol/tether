@@ -8,6 +8,7 @@ struct WorkoutAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let checkUp: () -> Void
     let breathe: () -> Void
+    let ask: () -> Void
 
     var body: some View {
         if let live = model.workout.live {
@@ -23,6 +24,7 @@ struct WorkoutAccessory: View {
                 }
                 Button("Quick check up", systemImage: "checklist", action: checkUp)
                 Button("Breathe", systemImage: "wind", action: breathe)
+                Button("Ask about your numbers", systemImage: "sparkles", action: ask)
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(TetherBrand.ember)

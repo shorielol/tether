@@ -71,7 +71,8 @@ struct MainTabs: View {
         }
         .tabViewBottomAccessory {
             WorkoutAccessory(checkUp: { showingCheckUp = true },
-                             breathe: { selection = .today; todayPath = [.breathe] })
+                             breathe: { selection = .today; todayPath = [.breathe] },
+                             ask: { selection = .today; todayPath = [.coach] })
         }
         .sheet(isPresented: $showingCheckUp) {
             CheckUpSheet().presentationBackground(TetherBrand.ink)

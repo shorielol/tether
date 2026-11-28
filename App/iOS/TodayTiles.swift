@@ -140,21 +140,6 @@ enum StressNow {
     }
 }
 
-/// Header button for Ask, beside the strap chip.
-struct AskButton: View {
-    var body: some View {
-        NavigationLink(value: TodayDetail.coach) {
-            Image(systemName: "sparkles")
-                .font(.body.weight(.semibold))
-                .frame(width: 44, height: 44)
-                .background(TetherBrand.cardFill, in: .circle)
-                .overlay(Circle().strokeBorder(TetherBrand.cardStroke))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ask about your numbers")
-    }
-}
-
 /// Energy on its own screen, now that Today shows only its best window.
 struct EnergyView: View {
     @Environment(AppModel.self) private var model

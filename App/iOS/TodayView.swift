@@ -88,7 +88,6 @@ struct TodayView: View {
         return TabScreen {
             ScreenHeader(eyebrow: Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)), title: "Today") {
                 HStack(spacing: 8) {
-                    AskButton()
                     if let streak = model.streak, streak.days > 0 { StreakChip(streak: streak) }
                     StrapChip { showingStrap = true }
                 }
@@ -125,6 +124,7 @@ struct TodayView: View {
         }
         .refreshable { await model.syncNow() }
         .haptic(.success, trigger: model.syncsFinished)
+        .overlay(alignment: .top) { SyncToast().padding(.top, -12) }
     }
 
     /// Your normal for a night measure, from the nights before the one shown.

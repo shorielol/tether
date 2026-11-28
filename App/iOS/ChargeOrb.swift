@@ -7,12 +7,15 @@ struct ChargeOrb: View {
     let charge: Double?
     let band: NormalBand?
     let progress: BaselineProgress
+    /// 216 on its own; Today draws it smaller beside the Sleep and Effort cards.
+    var size: CGFloat = ChargeOrb.fullSize
 
     @State private var shown = false
 
-    static let size: CGFloat = 216
-    private static let line: CGFloat = 10
-    private static let inset: CGFloat = 16
+    static let fullSize: CGFloat = 216
+    private var line: CGFloat { size * 0.046 }
+    private var inset: CGFloat { size * 0.074 }
+    private var compact: Bool { size < Self.fullSize }
 
     private var zone: ChargeZone? { charge.map(ChargeZone.init(charge:)) }
     private var tint: Color { zone.map(TetherBrand.charge) ?? TetherBrand.dusk }
@@ -31,7 +34,7 @@ struct ChargeOrb: View {
             ring
             centre
         }
-        .frame(width: Self.size, height: Self.size)
+        .frame(width: size, height: size)
         // The glow spills past the orb without taking any layout space.
         .background { glow.allowsHitTesting(false) }
         .frame(maxWidth: .infinity)
@@ -44,8 +47,8 @@ struct ChargeOrb: View {
     private var glow: some View {
         Circle()
             .fill(RadialGradient(colors: [tint.opacity(0.32), tint.opacity(0.08), .clear],
-                                 center: .center, startRadius: Self.size * 0.2, endRadius: Self.size * 0.7))
-            .frame(width: Self.size * 1.4, height: Self.size * 1.4)
+                                 center: .center, startRadius: size * 0.2, endRadius: size * 0.7))
+            .frame(width: size * 1.4, height: size * 1.4)
             .opacity(shown ? 1 : 0)
     }
 
@@ -59,22 +62,22 @@ struct ChargeOrb: View {
             .overlay(alignment: .top) {
                 // A soft highlight on the upper edge, as on a glass bead.
                 Ellipse().fill(Color.white.opacity(0.07))
-                    .frame(width: Self.size * 0.62, height: Self.size * 0.22)
+                    .frame(width: size * 0.62, height: size * 0.22)
                     .blur(radius: 10)
-                    .offset(y: Self.size * 0.07)
+                    .offset(y: size * 0.07)
             }
     }
 
     private var ring: some View {
-        let stroke = StrokeStyle(lineWidth: Self.line, lineCap: .round)
+        let stroke = StrokeStyle(lineWidth: line, lineCap: .round)
         return ZStack {
-            Circle().inset(by: Self.inset).stroke(TetherBrand.track, lineWidth: Self.line)
+            Circle().inset(by: inset).stroke(TetherBrand.track, lineWidth: line)
             if let band, charge != nil {
-                Circle().inset(by: Self.inset)
+                Circle().inset(by: inset)
                     .trim(from: min(max(band.low / 100, 0), 1), to: min(max(band.high / 100, 0), 1))
                     .stroke(Color.white.opacity(0.22), style: stroke)
             }
-            Circle().inset(by: Self.inset)
+            Circle().inset(by: inset)
                 .trim(from: 0, to: shown ? fraction : 0)
                 .stroke(tint, style: stroke)
                 .shadow(color: tint.opacity(0.55), radius: 8)
@@ -88,19 +91,20 @@ struct ChargeOrb: View {
             VStack(spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 1) {
                     Text(shown ? "\(rounded)" : "–")
-                        .font(.system(size: 64, weight: .semibold, design: .rounded))
+                        .font(.system(size: size * 0.3, weight: .semibold, design: .rounded))
                         .contentTransition(.numericText(value: shown ? Double(rounded) : 0))
-                    Text("%").font(.system(size: 26, weight: .semibold, design: .rounded))
+                    Text("%").font(.system(size: size * 0.12, weight: .semibold, design: .rounded))
                         .foregroundStyle(TetherBrand.sub)
                 }
                 .monospacedDigit()
                 Text("Charge · \(zone.name)")
-                    .font(.caption.weight(.semibold)).textCase(.uppercase).tracking(1.2)
+                    .font((compact ? Font.caption2 : .caption).weight(.semibold)).textCase(.uppercase).tracking(compact ? 0.8 : 1.2)
                     .foregroundStyle(tint)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
         } else if progress.isChargeReady {
             VStack(spacing: 4) {
-                Text("–").font(.system(size: 64, weight: .semibold, design: .rounded))
+                Text("–").font(.system(size: size * 0.3, weight: .semibold, design: .rounded))
                     .foregroundStyle(TetherBrand.sub)
                 Text("No sleep found").font(.footnote).foregroundStyle(TetherBrand.sub)
                 Text("Charge").font(.caption.weight(.semibold)).textCase(.uppercase).tracking(1.2)

@@ -51,14 +51,32 @@ struct ScoreStrip: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    static let orbSize: CGFloat = 168
+
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-                                                  : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-        VStack(spacing: 18) {
-            DetailLink(.recovery, source: "recovery-orb", cornerRadius: nil) { ChargeOrb(charge: charge, band: chargeBand, progress: progress) }
-            layout {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 18) {
+                DetailLink(.recovery, source: "recovery-orb", cornerRadius: nil) { ChargeOrb(charge: charge, band: chargeBand, progress: progress) }
                 DetailLink(.sleep, source: "sleep-score") { sleepColumn.card(padding: 16) }
                 DetailLink(.effort, source: "effort-score") { effortColumn.card(padding: 16) }
+            }
+        } else {
+            HStack(alignment: .center, spacing: 14) {
+                DetailLink(.recovery, source: "recovery-orb", cornerRadius: nil) {
+                    ChargeOrb(charge: charge, band: chargeBand, progress: progress, size: Self.orbSize)
+                        .frame(width: Self.orbSize)
+                }
+                VStack(spacing: 10) {
+                    DetailLink(.sleep, source: "sleep-score") {
+                        CompactScore(label: "Sleep", value: night?.totalSleepMin.map(Self.clock), caption: sleepWindow,
+                                     accessibility: night?.totalSleepMin.map { "Slept \(DayLine.duration($0))" } ?? "No night recorded yet")
+                    }
+                    DetailLink(.effort, source: "effort-score") {
+                        CompactScore(label: "Effort", value: effort.map { String(format: "%.1f", $0) },
+                                     caption: effortTarget.map { "target \(Int($0.low))–\(Int($0.high))" },
+                                     accessibility: "Effort \(effort.map { String(format: "%.1f", $0) } ?? "not started") of 100")
+                    }
+                }
             }
         }
     }
@@ -106,6 +124,35 @@ struct ScoreStrip: View {
     static func clock(_ minutes: Double) -> String {
         let total = Int(minutes.rounded())
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Sleep or Effort beside the orb: the label, the number, and one short line under it.
+private struct CompactScore: View {
+    let label: String
+    let value: String?
+    let caption: String?
+    let accessibility: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(label).font(.caption.weight(.bold)).textCase(.uppercase).tracking(1).foregroundStyle(TetherBrand.sub)
+                Spacer()
+                DetailChevron()
+            }
+            Text(value ?? "–").font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(value == nil ? TetherBrand.sub : TetherBrand.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if let caption {
+                Text(caption).font(.caption2).foregroundStyle(TetherBrand.sub).lineLimit(1).minimumScaleFactor(0.8)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .glass(cornerRadius: 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibility)
     }
 }
 
