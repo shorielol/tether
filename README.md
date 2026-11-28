@@ -42,6 +42,7 @@ Then open Tether, pick your strap and accept the pairing prompt. If the strap is
 - A Now card at the top of Today that follows the same plan as the widget, and a wear streak: days in a row with at least 16 hours of heart rate.
 - Widgets: a Now widget that shows Charge in the morning, your plan during the day and bedtime in the evening, plus a Charge ring for the lock screen.
 - Live workouts from the + bar above the tabs: a zone dial with your heart rate, today's Effort against its target, steps for the run, time in zones, slide to end, and a Live Activity on the lock screen and Dynamic Island.
+- A rough VO₂ max (15.3 × your best minute ÷ resting heart rate), shown with its ± 5 and a 12-week trend, unlocked by one hard minute.
 - Apple Health, if you turn it on in the Strap sheet: Tether saves sleep stages, heart rate (one reading a minute), resting heart rate, HRV, breathing rate and workouts, and shows your iPhone's own steps and other apps' workouts.
 - A Mac app that reads the day files the iPhone writes to an iCloud Drive folder you choose.
 

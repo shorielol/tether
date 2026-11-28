@@ -316,6 +316,7 @@ private struct WorkoutSummaryView: View {
             .padding(18)
             .glass(cornerRadius: 22)
             ZoneStrip(seconds: summary.zoneSeconds)
+            if let vo2 = model.vo2 { VO2Card(reading: vo2, series: model.vo2Series) }
             if summary.saved {
                 Text("It's in today's workouts and counts toward Effort.")
                     .font(.footnote).foregroundStyle(TetherBrand.sub)

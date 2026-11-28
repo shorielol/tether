@@ -81,6 +81,7 @@ final class WorkoutSession {
         live = nil
         if keep { model.editWorkouts { $0.add(start: finished.start, end: now, kind: finished.kind) } }
         await activity.end()
+        await model.refreshVO2(force: true)
     }
 
     func close() {

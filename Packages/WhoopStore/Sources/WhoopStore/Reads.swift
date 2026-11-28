@@ -1039,3 +1039,21 @@ extension WhoopStore {
         }
     }
 }
+
+extension WhoopStore {
+    /// tether: the highest one-minute mean heart rate in `from...to`, over minutes holding at least
+    /// `minReadings` samples, so a brief artefact in a thin minute can't set it. Grouped in SQLite over the
+    /// `(deviceId, ts)` index without materialising rows. Nil when no minute qualifies.
+    public func hrPeakMinute(deviceId: String, from: Int, to: Int, minReadings: Int) async throws -> Double? {
+        try syncRead { db in
+            try Double.fetchOne(db, sql: """
+                SELECT MAX(m) FROM (
+                    SELECT AVG(bpm) AS m FROM hrSample
+                    WHERE deviceId = ? AND ts >= ? AND ts <= ?
+                    GROUP BY ts / 60
+                    HAVING COUNT(*) >= ?
+                )
+                """, arguments: [deviceId, from, to, minReadings])
+        }
+    }
+}

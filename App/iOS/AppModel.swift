@@ -42,6 +42,14 @@ final class AppModel {
     private(set) var dayPlan: DayPlan?
     /// Apple Health, both ways, when switched on.
     let health = HealthSync()
+    /// VO₂ max, rough, and one estimate a week for the last 12 weeks (oldest first, nil where unknown).
+    private(set) var vo2: VO2Max.Reading?
+    private(set) var vo2Series: [Double?] = []
+    private var vo2ReadAt: Date?
+    private static let vo2Refresh: TimeInterval = 30 * 60
+    static let vo2Weeks = 12
+    /// Each finished day's best minute, by day start ("-1" for none), so a day is only read once.
+    private static let peakDaysKey = "tether.peakHR.days"
     /// The workout started from the + bar, if one is running.
     let workout = WorkoutSession()
     /// Days in a row with the strap on; nil until first read.
@@ -432,6 +440,8 @@ final class AppModel {
                 publishPlan()
             }
             streak = WearStreak(pastHours: Array(repeating: 20, count: 11), todayHours: 9)
+            vo2 = .estimate(value: 51.4, peakHR: 178, restingHR: 53)
+            vo2Series = [nil, nil, nil, nil, 48.9, 49.3, 49.1, 49.8, 50.2, 50.1, 50.6, 51.4]
             return
         }
         #endif
@@ -446,6 +456,7 @@ final class AppModel {
                 await self?.refreshStreak()
                 await self?.scoreNights()
                 await self?.syncHealth()
+                await self?.refreshVO2()
                 await self?.refreshMarks()
                 await self?.refreshJournal()
                 await self?.refreshSpO2()
@@ -527,6 +538,42 @@ final class AppModel {
                                  window: start...now, now: now, edits: workoutEdits))
         let midnight = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
         if let counted = try? await sink.dailySteps(dayStart: midnight, now: now) { steps = counted }
+    }
+
+    /// VO₂ max from the best minute of each day (read once per finished day, today every pass) and the
+    /// nights' resting heart rate. Re-run at most every half hour unless `force` (after a workout).
+    func refreshVO2(force: Bool = false) async {
+        guard let profile, let pairedAt = collector.pairedAt else { return }
+        if !force, let vo2ReadAt, Date().timeIntervalSince(vo2ReadAt) < Self.vo2Refresh { return }
+        vo2ReadAt = .now
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let weeks = Self.vo2Weeks + VO2Max.peakWeeks - 1
+        let dayStarts: [Int] = (0..<(weeks * 7)).reversed().compactMap { back in
+            calendar.date(byAdding: .day, value: -back, to: today).map { Int($0.timeIntervalSince1970) }
+        }
+        var cache = UserDefaults.standard.dictionary(forKey: Self.peakDaysKey) as? [String: Double] ?? [:]
+        let todayStart = Int(today.timeIntervalSince1970)
+        var peaks: [Double?] = []
+        for start in dayStarts {
+            let end = start + 86_399
+            guard end >= pairedAt else { peaks.append(nil); continue }
+            if start != todayStart, let cached = cache[String(start)] { peaks.append(cached < 0 ? nil : cached); continue }
+            let peak = try? await sink.peakMinuteHR(from: max(start, pairedAt), to: end)
+            if start != todayStart { cache[String(start)] = peak ?? -1 }
+            peaks.append(peak)
+        }
+        let oldest = dayStarts.first ?? todayStart
+        UserDefaults.standard.set(cache.filter { (Int($0.key) ?? 0) >= oldest }, forKey: Self.peakDaysKey)
+        let weekPeaks: [Double?] = stride(from: 0, to: peaks.count, by: 7).map { peaks[$0..<min($0 + 7, peaks.count)].compactMap { $0 }.max() }
+        let restingByWeek: [[Int]] = weekPeaks.indices.map { week in
+            let lastDay = dayStarts[min(week * 7 + 6, dayStarts.count - 1)]
+            let key = DayScorer.dayKey(dayStart: lastDay)
+            return nights.filter { $0.day <= key }.compactMap(\.restingHR)
+        }
+        vo2Series = Array(VO2Max.series(weekPeaks: weekPeaks, restingByWeek: restingByWeek, age: profile.age).suffix(Self.vo2Weeks))
+        let recentPeak = weekPeaks.suffix(VO2Max.peakWeeks).compactMap { $0 }.max()
+        vo2 = VO2Max.reading(peakMinute: recentPeak, restingHRs: nights.compactMap(\.restingHR), age: profile.age)
     }
 
     /// Writes new nights, heart rate and workouts to Apple Health and reads the phone's steps.

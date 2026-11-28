@@ -33,7 +33,8 @@ struct HealthView: View {
                 tiles(others, monitor: monitor)
             }
             if let name = open { detail(name, vitals: vitals, monitor: monitor) }
-            if let fitness = model.fitnessAge { FitnessCard(reading: fitness).staggered(7) }
+            if let vo2 = model.vo2 { VO2Card(reading: vo2, series: model.vo2Series).staggered(7) }
+            if let fitness = model.fitnessAge { FitnessCard(reading: fitness).staggered(8) }
             if vitals.isEmpty {
                 Text("Wear the strap to bed. Your vitals fill in in the morning.")
                     .font(.footnote).foregroundStyle(TetherBrand.sub)
