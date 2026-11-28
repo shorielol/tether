@@ -42,6 +42,8 @@ final class AppModel {
     private(set) var dayPlan: DayPlan?
     /// Apple Health, both ways, when switched on.
     let health = HealthSync()
+    /// The workout started from the + bar, if one is running.
+    let workout = WorkoutSession()
     /// Days in a row with the strap on; nil until first read.
     private(set) var streak: WearStreak?
     /// Past days' wear hours, re-read every few minutes since a history sync can fill them in.
@@ -97,6 +99,10 @@ final class AppModel {
         refreshDeviceState()
         watchDeviceState()
         startMorningLoop()
+        workout.attach(self)
+        #if DEBUG
+        workout.startDebugIfAsked()
+        #endif
     }
 
     var bedtimeItems: [BedtimeCheck.Item] {

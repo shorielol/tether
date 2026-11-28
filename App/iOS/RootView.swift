@@ -41,9 +41,11 @@ struct MainTabs: View {
         }
     }
 
+    @Environment(AppModel.self) private var model
     @State private var selection: Section
     @State private var todayPath: [TodayDetail]
     @State private var showingStrap: Bool
+    @State private var showingCheckUp = false
 
     init() {
         var start = Destination(section: .today)
@@ -67,8 +69,19 @@ struct MainTabs: View {
             Tab("Health", systemImage: "waveform.path.ecg", value: .health) { HealthView() }
             Tab("Trends", systemImage: "chart.bar", value: Section.trends) { TrendsView() }
         }
+        .tabViewBottomAccessory {
+            WorkoutAccessory(checkUp: { showingCheckUp = true },
+                             breathe: { selection = .today; todayPath = [.breathe] })
+        }
+        .sheet(isPresented: $showingCheckUp) {
+            CheckUpSheet().presentationBackground(TetherBrand.ink)
+        }
+        .fullScreenCover(isPresented: Binding(get: { model.workout.isShowing }, set: { model.workout.isShowing = $0 })) {
+            LiveWorkoutScreen()
+        }
         // Lock-screen widgets open `tether://today` or `tether://sleep`; the recording card opens `tether://strap`.
         .onOpenURL { url in
+            if url.scheme == "tether", url.host() == "workout" { model.workout.isShowing = model.workout.live != nil; return }
             guard url.scheme == "tether", let destination = url.host().flatMap(Self.destination) else { return }
             selection = destination.section
             todayPath = destination.path

@@ -10,6 +10,7 @@ struct TetherWidgetBundle: WidgetBundle {
         NowWidget()
         ChargeWidget()
         RecordingLiveActivity()
+        WorkoutLiveActivity()
     }
 }
 
