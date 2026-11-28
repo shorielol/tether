@@ -97,6 +97,7 @@ struct TodayView: View {
             ScoreStrip(charge: charge, chargeBand: Self.band(model.nights, before: chargeNight) { $0.charge },
                        progress: model.baseline, night: night, sleepBand: sleepBand, effort: model.today?.effort)
                 .padding(.top, 6)
+            GoalsCard()
             // The Now card says what this sentence would; it stays for when there's no plan yet.
             if NowSummary.make(at: Int(Date.now.timeIntervalSince1970), plan: model.dayPlan) == nil {
                 StreamedText(text: DayLine.sentence(zone: charge.map(ChargeZone.init(charge:)),

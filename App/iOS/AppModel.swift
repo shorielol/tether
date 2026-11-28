@@ -50,6 +50,36 @@ final class AppModel {
     static let vo2Weeks = 12
     /// Each finished day's best minute, by day start ("-1" for none), so a day is only read once.
     private static let peakDaysKey = "tether.peakHR.days"
+    /// This week's goals, started from your own numbers the first time they're read.
+    var goals: WeekGoals {
+        get {
+            if let saved = UserDefaults.standard.data(forKey: Self.goalsKey).flatMap({ try? JSONDecoder().decode(WeekGoals.self, from: $0) }) {
+                return saved
+            }
+            return WeekGoals.defaults(needMinutes: sleepCoach?.need.totalMin, bedtimeMinute: sleepCoach?.bedtimeMinute)
+        }
+        set {
+            UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.goalsKey)
+            goalsVersion += 1
+            Task { await scheduleWeekRecap() }
+        }
+    }
+    /// Bumped when goals change, so views reading `goals` refresh.
+    private(set) var goalsVersion = 0
+    /// This week's steps by day ("yyyy-MM-dd"), today included.
+    private(set) var weekSteps: [String: Int] = [:]
+    private static let goalsKey = "tether.goals"
+    private static let weekRecapId = "tether.week.recap"
+
+    var goalProgress: [GoalProgress] {
+        _ = goalsVersion
+        var steps = weekSteps
+        if let total = self.steps?.total {
+            steps[DayScorer.dayKey(dayStart: Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970))] = total
+        }
+        return goals.progress(nights: nights, todayEffort: today?.effort, stepsByDay: steps, now: .now)
+    }
+
     /// The workout started from the + bar, if one is running.
     let workout = WorkoutSession()
     /// Days in a row with the strap on; nil until first read.
@@ -457,6 +487,7 @@ final class AppModel {
                 await self?.scoreNights()
                 await self?.syncHealth()
                 await self?.refreshVO2()
+                await self?.refreshWeekSteps()
                 await self?.refreshMarks()
                 await self?.refreshJournal()
                 await self?.refreshSpO2()
@@ -574,6 +605,44 @@ final class AppModel {
         vo2Series = Array(VO2Max.series(weekPeaks: weekPeaks, restingByWeek: restingByWeek, age: profile.age).suffix(Self.vo2Weeks))
         let recentPeak = weekPeaks.suffix(VO2Max.peakWeeks).compactMap { $0 }.max()
         vo2 = VO2Max.reading(peakMinute: recentPeak, restingHRs: nights.compactMap(\.restingHR), age: profile.age)
+    }
+
+    /// Steps for each day of this week so far, for the steps goal. Past days are re-read at most every half
+    /// hour (with VO₂ max); today comes from the live count.
+    func refreshWeekSteps() async {
+        guard collector.isPaired else { return }
+        let week = WeekGoals.week(containing: .now)
+        let calendar = Calendar.current
+        let now = Int(Date().timeIntervalSince1970)
+        var counted: [String: Int] = [:]
+        for day in week.days {
+            let parts = day.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3, let start = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+                  Int(start.timeIntervalSince1970) <= now else { continue }
+            let dayStart = Int(start.timeIntervalSince1970)
+            if let steps = try? await sink.dailySteps(dayStart: dayStart, now: now), steps.hasData { counted[day] = steps.total }
+        }
+        weekSteps = counted
+        await scheduleWeekRecap()
+    }
+
+    /// Sunday at 7 PM: how the week's goals went. Rescheduled as the week fills in, so it says the latest.
+    func scheduleWeekRecap() async {
+        let center = UNUserNotificationCenter.current()
+        let week = WeekGoals.week(containing: .now)
+        guard let sunday = week.days.last.flatMap({ day -> Date? in
+            let parts = day.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 19))
+        }), sunday > .now else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "Your week"
+        content.body = goalProgress.map { "\(GoalText.title($0.kind, goals: goals)) \($0.done)/\($0.of)" }.joined(separator: " · ")
+        content.userInfo = ["open": "tether://trends"]
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: sunday)
+        center.removePendingNotificationRequests(withIdentifiers: [Self.weekRecapId])
+        try? await center.add(UNNotificationRequest(identifier: Self.weekRecapId, content: content,
+                                                    trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
     }
 
     /// Writes new nights, heart rate and workouts to Apple Health and reads the phone's steps.
