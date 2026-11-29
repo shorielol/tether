@@ -43,11 +43,17 @@ public struct ChargeEstimate: Equatable, Sendable {
     static let longestEstimateSeconds = 6 * 3_600
     public static let fullPercent = 99.5
 
-    public static func make(readings: [Reading], livePercent: Int?, now: Int) -> ChargeEstimate {
+    /// `liveRoseAt` is when the live Bluetooth level last went up: it only rises on the charger, so it
+    /// says "charging" minutes before the strap's next battery report does.
+    public static func make(readings: [Reading], livePercent: Int?, now: Int, liveRoseAt: Int? = nil) -> ChargeEstimate {
         let sorted = readings.filter { $0.ts <= now }.sorted { $0.ts < $1.ts }
         let flagged = sorted.filter { $0.charging != nil }
         let latest = flagged.last
-        let charging = latest?.charging == true && now - (latest?.ts ?? 0) <= staleSeconds
+        let reported = latest?.charging == true && now - (latest?.ts ?? 0) <= staleSeconds
+        let rising = liveRoseAt.map { rose in
+            now - rose <= staleSeconds && !flagged.contains { $0.ts > rose && $0.charging == false }
+        } ?? false
+        let charging = reported || rising
         let lastPercent = sorted.last(where: { $0.percent != nil })?.percent
         let percent = livePercent ?? lastPercent.map { Int($0.rounded()) }
         let sessions = Self.sessions(flagged)

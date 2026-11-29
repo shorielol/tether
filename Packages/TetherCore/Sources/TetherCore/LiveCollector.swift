@@ -93,6 +93,10 @@ public final class LiveCollector {
     public private(set) var link: LinkState = .idle
     public private(set) var heartRate: Int?
     public private(set) var batteryPercent: Int?
+    /// When the live battery level last went up. It only rises on the charger.
+    public private(set) var batteryRoseAt: Int?
+    /// Set by the app from the strap's battery reports; while true, history is read every minute.
+    public var strapCharging = false
     public private(set) var firmware: String?
     public private(set) var lastSampleAt: Int?
     public private(set) var discovered: [DiscoveredStrap] = []
@@ -155,7 +159,8 @@ public final class LiveCollector {
     private static let historyRescoreKey = "tether.history.rescoreFrom"
     /// A ready data link syncs on its own when the last sync is at least this old.
     /// While connected, history is fetched this often, so there's little left when the app opens.
-    public static let historySyncInterval = 5 * 60
+    /// `HistoryCadence` shortens it to a minute while the strap may be on its charger.
+    public static let historySyncInterval = HistoryCadence.normalSeconds
     /// How many recent syncs the Strap screen can show.
     public static let syncLogLimit = 10
     private static let syncLogKey = "tether.history.log"
@@ -263,7 +268,9 @@ public final class LiveCollector {
             syncHistoryNow()
             return
         }
-        if let last = lastHistorySync, now() - last < Self.historySyncInterval { return }
+        let interval = HistoryCadence.interval(charging: strapCharging, lastHeartAt: lastSampleAt,
+                                               batteryRoseAt: batteryRoseAt, now: now())
+        if let last = lastHistorySync, now() - last < interval { return }
         syncHistoryNow()
     }
 
@@ -461,6 +468,7 @@ public final class LiveCollector {
                 onStressNudge?()
             }
         case .battery(let percent):
+            if let previous = batteryPercent, percent > previous { batteryRoseAt = now() }
             batteryPercent = percent
         case .firmware(let version):
             firmware = version

@@ -88,7 +88,9 @@ final class AppModel {
     private(set) var strapCharge: ChargeEstimate?
     @ObservationIgnored private let chargingCard = ChargingActivityController()
     @ObservationIgnored private var batteryReadings: [ChargeEstimate.Reading] = []
-    @ObservationIgnored private var batteryReadAt: Date?
+    /// When the 30-day read last ran, and which sync the recent read last saw.
+    @ObservationIgnored private var batteryHistoryReadAt: Date?
+    @ObservationIgnored private var batterySeenSync: Int?
     /// Past days' wear hours, re-read every few minutes since a history sync can fill them in.
     private var streakPast: (dayStart: Int, readAt: Date, hours: [Double])?
     private static let streakPastRefresh: TimeInterval = 10 * 60
@@ -946,10 +948,11 @@ final class AppModel {
 
     // MARK: - Charging
 
-    /// Battery events are read from the store at most every few minutes (they arrive every ~8); the live
-    /// Bluetooth level is folded in on every pass.
-    private static let batteryReadInterval: TimeInterval = 4 * 60
+    /// The last two hours of battery reports are read again after every history sync (they only arrive
+    /// with one); the 30 days behind "last charge" and "typical top-up" at most every half hour.
+    private static let batteryRecentSeconds = 2 * 3_600
     private static let batteryHistorySeconds = 30 * 86_400
+    private static let batteryHistoryInterval: TimeInterval = 30 * 60
 
     /// Whether the strap is charging and when it'll be full, then the charging Live Activity to match.
     func refreshCharge(canStart: Bool) async {
@@ -966,16 +969,26 @@ final class AppModel {
             return
         }
         let now = Date()
-        if batteryReadAt.map({ now.timeIntervalSince($0) >= Self.batteryReadInterval }) ?? true {
-            let end = Int(now.timeIntervalSince1970)
+        let end = Int(now.timeIntervalSince1970)
+        if batteryHistoryReadAt.map({ now.timeIntervalSince($0) >= Self.batteryHistoryInterval }) ?? true {
             if let readings = try? await sink.batteryReadings(from: end - Self.batteryHistorySeconds, to: end) {
                 batteryReadings = readings
-                batteryReadAt = now
+                batteryHistoryReadAt = now
+                batterySeenSync = collector.lastHistorySync
+            }
+        } else if collector.lastHistorySync != batterySeenSync {
+            let from = end - Self.batteryRecentSeconds
+            if let recent = try? await sink.batteryReadings(from: from, to: end) {
+                batteryReadings = batteryReadings.filter { $0.ts < from } + recent
+                batterySeenSync = collector.lastHistorySync
             }
         }
-        strapCharge = ChargeEstimate.make(readings: batteryReadings, livePercent: collector.batteryPercent,
-                                          now: Int(now.timeIntervalSince1970))
-        await chargingCard.sync(strapCharge, canStart: canStart)
+        let estimate = ChargeEstimate.make(readings: batteryReadings, livePercent: collector.batteryPercent,
+                                           now: end, liveRoseAt: collector.batteryRoseAt)
+        strapCharge = estimate
+        // On the charger, the collector reads the strap every minute so the next report arrives sooner.
+        collector.strapCharging = estimate.charging
+        await chargingCard.sync(estimate, canStart: canStart)
     }
 
     // MARK: - Recording card (Live Activity)

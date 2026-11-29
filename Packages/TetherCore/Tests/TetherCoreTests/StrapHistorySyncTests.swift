@@ -158,6 +158,45 @@ struct StrapHistorySyncTests {
         #expect(LiveCollector.heartbeatSeconds == 60, "checked every minute, so five minutes means five")
     }
 
+    /// On the charger the strap's battery reports only arrive with a sync, so it syncs every minute.
+    @Test func whileChargingASyncStartsEveryMinute() {
+        final class Clock { var now = 0 }
+        let clock = Clock()
+        clock.now = now
+        let source = FakeDataLinkSource()
+        let defaults = makeDefaults()
+        let pairing = LiveCollector(source: source, sink: FakeSink(), defaults: defaults, now: { now - 3_600 })
+        pairing.pair(with: UUID())
+        let collector = LiveCollector(source: source, sink: FakeSink(), defaults: defaults, now: { clock.now })
+        source.send(.dataLink(.ready))
+        collector.historyWentQuiet()
+        #expect(source.historyRequests == 1)
+        collector.strapCharging = true
+        clock.now += 60
+        collector.historyHeartbeat()
+        #expect(source.historyRequests == 2)
+    }
+
+    @Test func aRisingBatteryLevelIsNotedAndSpeedsUpTheSync() {
+        final class Clock { var now = 0 }
+        let clock = Clock()
+        clock.now = now
+        let source = FakeDataLinkSource()
+        let defaults = makeDefaults()
+        let pairing = LiveCollector(source: source, sink: FakeSink(), defaults: defaults, now: { now - 3_600 })
+        pairing.pair(with: UUID())
+        let collector = LiveCollector(source: source, sink: FakeSink(), defaults: defaults, now: { clock.now })
+        source.send(.dataLink(.ready))
+        collector.historyWentQuiet()
+        source.send(.battery(percent: 40))
+        #expect(collector.batteryRoseAt == nil, "the first reading isn't a rise")
+        source.send(.battery(percent: 41))
+        #expect(collector.batteryRoseAt == clock.now)
+        clock.now += 60
+        collector.historyHeartbeat()
+        #expect(source.historyRequests == 2)
+    }
+
     @Test func eachSyncLeavesARecordOfWhatItFetchedAndHowLongItTook() async {
         let source = FakeDataLinkSource()
         let defaults = makeDefaults()

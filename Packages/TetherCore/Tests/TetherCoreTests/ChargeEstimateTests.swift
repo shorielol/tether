@@ -63,6 +63,17 @@ struct ChargeEstimateTests {
         #expect(estimate.fullAt == nil, "30 hours away is no estimate")
     }
 
+    @Test func aRisingLiveLevelSaysChargingBeforeTheNextReport() {
+        let rose = ChargeEstimate.make(readings: [Self.reading(15, 40, false)], livePercent: 41, now: Self.now,
+                                       liveRoseAt: Self.now - 60)
+        #expect(rose.charging)
+        let unplugged = ChargeEstimate.make(readings: [Self.reading(1, 60, false)], livePercent: 60, now: Self.now,
+                                            liveRoseAt: Self.now - 300)
+        #expect(!unplugged.charging, "a later report saying not charging wins")
+        let old = ChargeEstimate.make(readings: [], livePercent: 70, now: Self.now, liveRoseAt: Self.now - 21 * 60)
+        #expect(!old.charging)
+    }
+
     @Test func pastChargesGiveTheLastChargeAndATypicalTopUp() {
         let day = 24 * 60
         let readings = [
