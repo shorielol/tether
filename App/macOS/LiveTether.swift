@@ -29,7 +29,9 @@ struct LiveTether: View {
     }
 
     private var bpm: Int? { if case .thisDevice(let bpm) = holder { bpm } else { nil } }
-    private var beating: Bool { bpm != nil && !reduceMotion && !handedOver }
+    /// Only the large tether beats. In the toolbar any per-frame change made AppKit relayout the toolbar item
+    /// 30 times a second (about a third of a core), and the toolbar already shows the bpm as text.
+    private var beating: Bool { bpm != nil && !reduceMotion && !handedOver && scale == .large }
     private var isOnThisMac: Bool { if case .thisDevice = holder { !handedOver } else { false } }
     private var isWithPhone: Bool { holder == .otherDevice || handedOver }
 
@@ -38,15 +40,13 @@ struct LiveTether: View {
             Image(systemName: "iphone")
                 .font(glyphFont)
                 .foregroundStyle(isWithPhone ? .primary : .tertiary)
-            GeometryReader { geo in
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !beating)) { context in
-                    let phase = beatPhase(at: context.date)
-                    ZStack(alignment: .topLeading) {
-                        lines(width: geo.size.width, midY: geo.size.height / 2)
-                        if beating { pulse(width: geo.size.width, midY: geo.size.height / 2, phase: phase) }
-                        heart(phase: phase)
-                            .position(x: geo.size.width * heartPosition, y: geo.size.height / 2)
-                    }
+            // Drawn into one Canvas layer: moving real views every frame made AppKit lay out the whole window
+            // 30 times a second whenever this sat in the toolbar.
+            TimelineView(.animation(minimumInterval: 1 / 15, paused: !beating)) { context in
+                let phase = beatPhase(at: context.date)
+                Canvas { canvas, size in draw(in: &canvas, size: size, phase: phase) } symbols: {
+                    // Set once as a symbol, not re-typeset as text every frame.
+                    heartSymbol.tag(Self.heartTag)
                 }
             }
             .frame(height: height)
@@ -59,38 +59,42 @@ struct LiveTether: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private func lines(width: CGFloat, midY: CGFloat) -> some View {
-        let heartX = width * heartPosition
-        return ZStack {
-            segment(from: 0, to: heartX, midY: midY, live: isWithPhone)
-            segment(from: heartX, to: width, midY: midY, live: isOnThisMac)
+    private func draw(in canvas: inout GraphicsContext, size: CGSize, phase: Double) {
+        let midY = size.height / 2
+        let heartX = size.width * heartPosition
+        stroke(&canvas, from: 0, to: heartX, midY: midY, live: isWithPhone)
+        stroke(&canvas, from: heartX, to: size.width, midY: midY, live: isOnThisMac)
+        if beating {
+            let eased = 1 - pow(1 - phase, 3)
+            let diameter = lineWidth * 2.6
+            let x = heartX + (size.width - heartX) * eased
+            canvas.fill(Path(ellipseIn: CGRect(x: x - diameter / 2, y: midY - diameter / 2, width: diameter, height: diameter)),
+                        with: .color(Theme.ember.opacity(1 - phase * 0.8)))
+        }
+        guard let heart = canvas.resolveSymbol(id: Self.heartTag) else { return }
+        let scale = 1 + 0.12 * (beating ? max(0, 1 - phase * 5) : 0)
+        canvas.drawLayer { layer in
+            layer.translateBy(x: heartX, y: midY)
+            layer.scaleBy(x: scale, y: scale)
+            layer.draw(heart, at: .zero, anchor: .center)
         }
     }
 
-    private func segment(from start: CGFloat, to end: CGFloat, midY: CGFloat, live: Bool) -> some View {
-        Path { $0.move(to: CGPoint(x: start, y: midY)); $0.addLine(to: CGPoint(x: end, y: midY)) }
-            .stroke(live ? AnyShapeStyle(Theme.ember) : AnyShapeStyle(Theme.grid),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: live ? [] : [3, 4]))
-    }
+    private static let heartTag = "heart"
 
-    private func pulse(width: CGFloat, midY: CGFloat, phase: Double) -> some View {
-        let start = width * heartPosition
-        let eased = 1 - pow(1 - phase, 3)
-        let size = lineWidth * 2.6
-        return Circle()
-            .fill(Theme.ember)
-            .frame(width: size, height: size)
-            .opacity(1 - phase * 0.8)
-            .position(x: start + (width - start) * eased, y: midY)
-    }
-
-    private func heart(phase: Double) -> some View {
+    private var heartSymbol: some View {
         let filled = isOnThisMac || isWithPhone
-        let beat = beating ? max(0, 1 - phase * 5) : 0
         return Image(systemName: filled ? "heart.fill" : "heart")
             .font(.system(size: heartSize, weight: .semibold))
             .foregroundStyle(filled ? AnyShapeStyle(Theme.ember) : AnyShapeStyle(.secondary))
-            .scaleEffect(1 + 0.12 * beat)
+    }
+
+    private func stroke(_ canvas: inout GraphicsContext, from start: CGFloat, to end: CGFloat, midY: CGFloat, live: Bool) {
+        var line = Path()
+        line.move(to: CGPoint(x: start, y: midY))
+        line.addLine(to: CGPoint(x: end, y: midY))
+        canvas.stroke(line, with: .color(live ? Theme.ember : Theme.grid),
+                      style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, dash: live ? [] : [3, 4]))
     }
 
     /// 0 at each beat, rising to 1 just before the next.

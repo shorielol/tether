@@ -90,9 +90,14 @@ private struct PhoneFolderSettings: View {
 struct MenuBarLabel: View {
     @Environment(MacModel.self) private var model
 
+    /// Only the live heart rate, so the menu bar item doesn't redraw when battery, export times or files change.
+    private var bpm: Int? {
+        if case .thisDevice(let bpm?) = model.recorder.holder, model.recorder.handedOverAt == nil { return bpm }
+        return nil
+    }
+
     var body: some View {
-        let status = StrapStatus.live(model.recorder, folderConnected: model.folderName != nil)
-        if let bpm = status.bpm {
+        if let bpm {
             Label("\(bpm)", systemImage: "heart.fill").labelStyle(.titleAndIcon).monospacedDigit()
         } else {
             Image(systemName: "heart")

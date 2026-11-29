@@ -25,7 +25,11 @@ struct TetherMacApp: App {
             MacSettingsView().environment(model)
         }
 
-        MenuBarExtra(isInserted: $showsMenuBar) {
+        // Written back only on a real change: SwiftUI sets isInserted again whenever the status item resizes
+        // (the label going from a heart to "♥ 74"), and every write to a stored setting rebuilt the app, its
+        // menus and the window, which resized the item again. That loop pinned the main thread at 100%.
+        MenuBarExtra(isInserted: Binding(get: { showsMenuBar },
+                                         set: { if $0 != showsMenuBar { showsMenuBar = $0 } })) {
             MenuBarContent().environment(model)
         } label: {
             MenuBarLabel().environment(model)

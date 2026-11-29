@@ -47,7 +47,10 @@ final class MacModel {
 
     var selectedStart: Int { Int(selectedDay.timeIntervalSince1970) }
     var selectedKey: String { DayScorer.dayKey(dayStart: selectedStart) }
-    var selectedRecord: DayRecord? { records.first { $0.day == selectedKey } }
+    var selectedRecord: DayRecord? {
+        let key = selectedKey
+        return records.first { $0.day == key }
+    }
     var isShowingToday: Bool { Calendar.current.isDateInToday(selectedDay) }
     var canGoBack: Bool {
         guard let oldest = Calendar.current.date(byAdding: .day, value: -Self.recentDays, to: .now) else { return false }

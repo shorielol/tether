@@ -103,14 +103,16 @@ public enum DayScorer {
         (dayStart - lookbackSeconds)...max(dayStart - lookbackSeconds, min(dayStart + 86_400, now))
     }
 
+    /// "yyyy-MM-dd" for the day containing `dayStart` in `timeZone`. Built from calendar parts rather than a
+    /// new DateFormatter each call: views read it on every redraw, and the formatter made the Mac app hang.
     public static func dayKey(dayStart: Int, timeZone: TimeZone = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(dayStart)))
+        var calendar = gregorian
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: TimeInterval(dayStart)))
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
+
+    private static let gregorian = Calendar(identifier: .gregorian)
 
     public static func score(day: String, hr: [HRSample], rr: [RRInterval], skinTemp: [SkinTempSample] = [],
                              gravity: [GravitySample] = [], profile: UserProfile, history: [DailyMetric],
