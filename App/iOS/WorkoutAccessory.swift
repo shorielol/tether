@@ -82,14 +82,5 @@ struct WorkoutClock: View {
 }
 
 extension Workout.Kind {
-    var symbol: String {
-        switch self {
-        case .run: "figure.run"
-        case .walk: "figure.walk"
-        case .strength: "dumbbell.fill"
-        case .cycle: "figure.outdoor.cycle"
-        case .ski: "figure.skiing.downhill"
-        case .other: "figure.mixed.cardio"
-        }
-    }
+    var symbol: String { Sport.builtIn(self).symbol }
 }

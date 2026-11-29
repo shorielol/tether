@@ -134,6 +134,9 @@ final class AppModel {
             if fresh { Task { await self.markNotifier.ask(about: mark, offering: self.markLabels.recent) } }
         }
         markNotifier.onAnswer = { [weak self] mark, label in self?.setLabel(label, for: mark) }
+        markNotifier.onWorkoutAnswer = { [weak self] start, sport, signature in
+            self?.editWorkouts { $0.setSport(sport, for: start, signature: signature) }
+        }
         collector.onStressNudge = { [weak self] in
             guard let self else { return }
             Task { await self.markNotifier.suggestBreather() }
@@ -475,6 +478,9 @@ final class AppModel {
                 apply(await Self.analyse(hr: day.hr, rr: day.rr, gravity: [], profile: profile, window: day.window,
                                          now: day.window.upperBound, edits: workoutEdits))
                 publishPlan()
+                if ProcessInfo.processInfo.arguments.contains("-tether.debugWorkoutPrompt"), let first = workouts.first {
+                    await markNotifier.askAbout(first, offering: WorkoutPrompt.choices(for: first, learner: workoutEdits.learner))
+                }
             }
             streak = WearStreak(pastHours: Array(repeating: 20, count: 11), todayHours: 9)
             vo2 = .estimate(value: 51.4, peakHR: 178, restingHR: 53)
@@ -535,8 +541,9 @@ final class AppModel {
     }
 
     /// Today's summary plus the stress and effort detail, all off the main actor from one read.
-    private static func analyse(hr: [HRSample], rr: [RRInterval], gravity: [GravitySample], profile: UserProfile?,
-                                window: ClosedRange<Int>, now: Int, edits: WorkoutEdits) async -> DayAnalysis {
+    private static func analyse(hr: [HRSample], rr: [RRInterval], gravity: [GravitySample], steps: [StepSample] = [],
+                                profile: UserProfile?, window: ClosedRange<Int>, now: Int,
+                                edits: WorkoutEdits) async -> DayAnalysis {
         await Task.detached(priority: .utility) {
             let tz = TimeZone.current.secondsFromGMT()
             let today = TodayAnalytics.compute(hr: hr, rr: rr, gravity: gravity, profile: profile, window: window,
@@ -544,8 +551,12 @@ final class AppModel {
             let inWindow = hr.filter { window.contains($0.ts) }
             let moves = gravity.filter { window.contains($0.ts) }
             let sex = profile?.sex.rawValue ?? "male"
-            let detected = WorkoutFinder.find(hr: inWindow, gravity: moves, steps: [], restingHR: today.restingHR,
-                                              maxHR: today.maxHR, sex: sex)
+            let stepsInWindow = steps.filter { window.contains($0.ts) }
+            let fromHR = WorkoutFinder.find(hr: inWindow, gravity: moves, steps: stepsInWindow,
+                                            restingHR: today.restingHR, maxHR: today.maxHR, sex: sex)
+            let walks = StepWalkFinder.find(steps: stepsInWindow, hr: inWindow, alreadyFound: fromHR,
+                                            restingHR: today.restingHR, maxHR: today.maxHR, sex: sex)
+            let detected = (fromHR + walks).sorted { $0.start < $1.start }
             return DayAnalysis(
                 today: today,
                 stress: StressDetail.compute(hr: inWindow, rr: rr.filter { window.contains($0.ts) },
@@ -573,10 +584,31 @@ final class AppModel {
         await collector.flush()
         guard let batch = try? await sink.readBack(from: start, to: now, limit: Self.dayReadLimit) else { return }
         let gravity = (try? await sink.gravity(from: start, to: now, limit: Self.dayReadLimit)) ?? []
-        apply(await Self.analyse(hr: batch.streams.hr, rr: batch.streams.rr, gravity: gravity, profile: profile,
-                                 window: start...now, now: now, edits: workoutEdits))
+        let stepReadings = (try? await sink.stepSamples(from: start, to: now)) ?? []
+        apply(await Self.analyse(hr: batch.streams.hr, rr: batch.streams.rr, gravity: gravity, steps: stepReadings,
+                                 profile: profile, window: start...now, now: now, edits: workoutEdits))
         let midnight = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
         if let counted = try? await sink.dailySteps(dayStart: midnight, now: now) { steps = counted }
+        await askAboutNewWorkout(now: now)
+    }
+
+    private static let workoutQuestionsKey = "tether.workouts.ask"
+    private static let askedWorkoutsKey = "tether.workouts.asked"
+    private static let askedWorkoutsKept = 50
+
+    /// On unless turned off: after a found workout, a notification asks what it was.
+    var workoutQuestions: Bool = UserDefaults.standard.object(forKey: AppModel.workoutQuestionsKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(workoutQuestions, forKey: Self.workoutQuestionsKey) }
+    }
+
+    /// Asks about the newest finished workout Tether found and hasn't asked about yet.
+    private func askAboutNewWorkout(now: Int) async {
+        guard workoutQuestions else { return }
+        let defaults = UserDefaults.standard
+        let asked = (defaults.array(forKey: Self.askedWorkoutsKey) as? [Int]) ?? []
+        guard let due = WorkoutPrompt.due(workouts, now: now, asked: Set(asked)) else { return }
+        defaults.set(Array((asked + [due.start]).sorted().suffix(Self.askedWorkoutsKept)), forKey: Self.askedWorkoutsKey)
+        await markNotifier.askAbout(due, offering: WorkoutPrompt.choices(for: due, learner: workoutEdits.learner))
     }
 
     /// VO₂ max from the best minute of each day (read once per finished day, today every pass) and the

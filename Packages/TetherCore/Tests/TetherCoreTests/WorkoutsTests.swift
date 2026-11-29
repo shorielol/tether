@@ -19,8 +19,13 @@ struct WorkoutsTests {
             + steady(70, from: t0 + 5_400, seconds: 1_800)
     }
 
+    /// Moving hard through the hour after the first, still otherwise.
+    private var moves: [GravitySample] {
+        (0..<7_200).map { GravitySample(ts: t0 + $0, x: 0, y: 0, z: 1, dynAccel: (3_600..<5_400).contains($0) ? 1.0 : 0.05) }
+    }
+
     private func find(_ hr: [HRSample]) -> [Workout] {
-        WorkoutFinder.find(hr: hr, gravity: [], steps: [], restingHR: 60, maxHR: 196, sex: "male")
+        WorkoutFinder.find(hr: hr, gravity: moves, steps: [], restingHR: 60, maxHR: 196, sex: "male")
     }
 
     @Test func aSustainedHardStretchIsAWorkout() throws {
@@ -31,6 +36,28 @@ struct WorkoutsTests {
         #expect(workout.averageBPM >= 140)
         #expect((workout.effort ?? 0) > 0)
         #expect(!workout.isManual)
+    }
+
+    @Test func theStrapsRunFlagsMakeItARun() throws {
+        var counter = 0
+        // One reading a second, as the strap's history records arrive.
+        let steps = (0..<1_800).map { second -> StepSample in
+            counter += 3
+            return StepSample(ts: t0 + 3_600 + second, counter: counter, activityClass: 2)
+        }
+        let workouts = WorkoutFinder.find(hr: day, gravity: [], steps: steps, restingHR: 60, maxHR: 196, sex: "male")
+        #expect(try #require(workouts.first).kind == .run)
+    }
+
+    @Test func aBriskWalkUnderHalfAnHourIsNotAWorkout() {
+        var counter = 0
+        let steps = (0..<1_200).map { second -> StepSample in
+            counter += 2
+            return StepSample(ts: t0 + 3_600 + second, counter: counter, activityClass: 1)
+        }
+        let walk = steady(62, from: t0, seconds: 3_600) + steady(130, from: t0 + 3_600, seconds: 1_200)
+            + steady(70, from: t0 + 4_800, seconds: 1_800)
+        #expect(WorkoutFinder.find(hr: walk, gravity: [], steps: steps, restingHR: 60, maxHR: 196, sex: "male").isEmpty)
     }
 
     @Test func theEffortTargetFollowsCharge() {

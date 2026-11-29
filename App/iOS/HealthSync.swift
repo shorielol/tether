@@ -254,9 +254,13 @@ final class HealthSync {
     static func activity(_ kind: Workout.Kind) -> HKWorkoutActivityType {
         switch kind {
         case .walk: .walking
+        case .hike: .hiking
         case .run: .running
         case .strength: .traditionalStrengthTraining
         case .cycle: .cycling
+        case .intervals: .highIntensityIntervalTraining
+        case .ballSport: .other
+        case .machine: .mixedCardio
         case .ski: .downhillSkiing
         case .other: .other
         }

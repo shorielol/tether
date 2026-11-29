@@ -59,4 +59,9 @@ extension WhoopStoreSink {
                                                         limit: 200_000)
         return DailySteps.compute(samples: samples, dayStart: dayStart, dayEnd: dayStart + 86_400)
     }
+
+    /// The strap's step readings in a window, with its still/walking/running flag on each.
+    public func stepSamples(from: Int, to: Int, limit: Int = 200_000) async throws -> [StepSample] {
+        try await openStore().stepSamples(deviceId: Self.deviceId, from: from, to: to, limit: limit)
+    }
 }
