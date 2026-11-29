@@ -2,8 +2,10 @@ import Foundation
 
 /// When to ask "Workout 6:00–6:42 PM · 155 avg. Football?" and which answers to offer.
 ///
-/// Asked once per found workout, 10 minutes after it ends (so it has really ended), within 3 hours, and
-/// never between 11 PM and 7 AM. Workouts you named or added yourself are never asked about.
+/// Only asked when Tether couldn't name the workout (it would show as plain "Workout"): anything it can
+/// name, guessed or learned from you, is logged without a question. Asked once per workout, 10 minutes
+/// after it ends (so it has really ended), within 3 hours, and never between 11 PM and 7 AM. Workouts you
+/// named or added yourself are never asked about.
 public enum WorkoutPrompt {
     static let settleSeconds = 600
     static let maxAgeSeconds = 3 * 3_600
@@ -18,6 +20,7 @@ public enum WorkoutPrompt {
         let hour = calendar.component(.hour, from: Date(timeIntervalSince1970: TimeInterval(now)))
         guard hour >= quietUntilHour, hour < quietFromHour else { return nil }
         return workouts
+            .filter { $0.kind == .other && $0.sport == nil }
             .filter { !$0.kindIsYours && !$0.isManual && !asked.contains($0.start) }
             .filter { now - $0.end >= settleSeconds && now - $0.end <= maxAgeSeconds }
             .max { $0.end < $1.end }

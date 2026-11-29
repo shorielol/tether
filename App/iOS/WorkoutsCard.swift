@@ -27,7 +27,7 @@ struct WorkoutsCard: View {
                 if workout.id != model.workouts.last?.id { Divider().overlay(TetherBrand.cardStroke) }
             }
             Toggle(isOn: Binding(get: { model.workoutQuestions }, set: { model.workoutQuestions = $0 })) {
-                Text("Ask me what each workout was").font(.subheadline)
+                Text("Ask me when Tether can't name a workout").font(.subheadline)
             }
             .tint(TetherBrand.ember)
             .padding(.top, 8)

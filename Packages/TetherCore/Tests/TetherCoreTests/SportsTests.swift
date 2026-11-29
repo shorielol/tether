@@ -61,31 +61,40 @@ struct SportsTests {
         #expect(!shown[1].kindIsYours)
     }
 
-    @Test func itAsksTenMinutesAfterAWorkoutEnds() throws {
-        let workout = game(start: sixPM)
+    @Test func itAsksTenMinutesAfterAWorkoutItCannotName() throws {
+        let workout = game(start: sixPM, kind: .other)
         let ended = workout.end
         #expect(WorkoutPrompt.due([workout], now: ended + 300, asked: [], calendar: gmt) == nil)
         #expect(try #require(WorkoutPrompt.due([workout], now: ended + 700, asked: [], calendar: gmt)).start == sixPM)
     }
 
     @Test func itAsksOnceAndNeverAboutOnesYouNamedOrOldOnes() {
-        let workout = game(start: sixPM)
+        let workout = game(start: sixPM, kind: .other)
         #expect(WorkoutPrompt.due([workout], now: workout.end + 700, asked: [sixPM], calendar: gmt) == nil)
-        #expect(WorkoutPrompt.due([game(start: sixPM, yours: true)], now: workout.end + 700, asked: [],
+        #expect(WorkoutPrompt.due([game(start: sixPM, kind: .other, yours: true)], now: workout.end + 700, asked: [],
                                   calendar: gmt) == nil)
         #expect(WorkoutPrompt.due([workout], now: workout.end + 4 * 3_600, asked: [], calendar: gmt) == nil)
     }
 
+    @Test func itStaysQuietWhenItCanNameTheWorkout() {
+        let named = game(start: sixPM)
+        #expect(WorkoutPrompt.due([named], now: named.end + 700, asked: [], calendar: gmt) == nil)
+        let learned = Workout(start: sixPM, end: sixPM + 2_520, averageBPM: 155, peakBPM: 188, kind: .ballSport,
+                              kindIsYours: false, effort: 11, isManual: false, signature: shape, learnedFrom: 3,
+                              sport: "football")
+        #expect(WorkoutPrompt.due([learned], now: learned.end + 700, asked: [], calendar: gmt) == nil)
+    }
+
     @Test func itStaysQuietAtNight() {
-        let late = game(start: sixPM + 4 * 3_600)   // 22:00, ends 22:42
+        let late = game(start: sixPM + 4 * 3_600, kind: .other)   // 22:00, ends 22:42
         #expect(WorkoutPrompt.due([late], now: late.end + 1_200, asked: [], calendar: gmt) == nil)   // 23:02
     }
 
     @Test func theQuickRepliesLeadWithTheGuessThenWhatYouPlay() {
         let learner = WorkoutLearner(defaults: defaults())
         learner.learn("cricket", signature: shape, start: 1)
-        let choices = WorkoutPrompt.choices(for: game(start: sixPM), learner: learner)
-        #expect(choices.map(\.id) == ["ballSport", "cricket", "run"])
+        let choices = WorkoutPrompt.choices(for: game(start: sixPM, kind: .other), learner: learner)
+        #expect(choices.map(\.id) == ["cricket", "run", "walk"])
         #expect(WorkoutPrompt.title(game(start: sixPM), calendar: gmt).hasPrefix("Workout 6:00"))
         #expect(WorkoutPrompt.body(game(start: sixPM)) == "Ball sport?")
         #expect(WorkoutPrompt.body(game(start: sixPM, kind: .other)) == "What was it?")
