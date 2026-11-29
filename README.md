@@ -47,8 +47,16 @@ Tether syncs the strap's stored history (heart rate, beat-to-beat intervals, ski
 - Weekly goals for sleep, bedtime, Effort days and steps, started from your own numbers, with a recap on Sunday evening.
 - Health shows HRV, resting heart rate, breathing and skin temperature against your normal, and warns when several drift together. Blood oxygen comes from the strap's own nightly reading and is marked experimental.
 - A rough VO₂ max (15.3 × your best minute ÷ resting heart rate), shown with its ± 5 and a 12-week trend. One hard minute unlocks it.
-- Workouts found from heart rate and motion, an energy forecast for the day, a morning check-up of things like late coffee, and trends over 7, 30 and 90 days.
+- An energy forecast for the day, a morning check-up of things like late coffee, and trends over 7, 30 and 90 days.
 - Ask questions about your numbers. Answers come from Apple's on-device model where Apple Intelligence is on, and from written explanations where it isn't.
+
+### Workouts
+
+Tether logs workouts on its own. A workout is a sharp rise in heart rate while you're moving: at least 12 minutes of walking-level movement or more (from the strap's motion reading, or its own walk and run flags), with heart rate climbing 30 bpm above the 10 minutes before within the first 10 minutes and staying at least 20 above. A high heart rate while you sit still, from stress or a warm room, doesn't count, and neither does walking about while already wound up. A walk of half an hour or more also counts, from the strap's step flags.
+
+- Each workout is named from the strap's gait flags, heart rate and movement: walk, hike, run, ride, strength, intervals, ball sport or cardio machine. When nothing fits well enough it's plain "Workout".
+- The strap sends motion once a second, which is enough to tell a run from a ball game but not football from basketball. So you can pick the sport from a list of 46 or type your own, and after two workouts with the same name, the next one shaped like them gets that name by itself.
+- When Tether can't name a workout, a notification asks what it was 10 minutes after it ends, with quick replies. It never asks between 11 PM and 7 AM, and the Workouts card has a switch to turn it off.
 
 ### Live workouts
 
@@ -84,6 +92,7 @@ Tether sends the strap only these commands: the hello that starts a session, his
 
 - Tested on one WHOOP 5.0 on firmware 50.41.1.0. The WHOOP 4.0 and MG haven't been tried. Other projects report that firmware 50.43.x withholds data; Tether hasn't been tested on it, and updating through WHOOP's own app may change what the strap sends.
 - Built and tested in the simulator but not yet tried with a real strap: the silent alarm and its wake window, stress alerts, a live workout on an actual run, Apple Health on a phone, the Control Center controls, and how quickly charging is noticed.
+- Workout detection needs movement at the wrist, so a stationary bike or strength work with little arm movement may be missed. Add those by hand or start a live workout.
 - The strap writes a battery report about every 8 minutes, so the charging sheet can lag the charger by a few minutes.
 - Blood oxygen is the strap's own number and hasn't been checked against a medical device. It never feeds Charge or the health warning.
 - VO₂ max and fitness age use formulas from adult studies. Fitness age only shows for people aged 20 to 80, and VO₂ max is a rough estimate whose trend matters more than the number.
