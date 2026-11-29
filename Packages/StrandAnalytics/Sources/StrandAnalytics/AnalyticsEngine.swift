@@ -1450,7 +1450,7 @@ public enum AnalyticsEngine {
     /// the app's displayed value on all 3 of those nights — the best track record of the
     /// candidates tried, edging out the offset−0.32+clamp[85,100] fit (2/3) on this same bar. Not a
     /// validated calibration (n=3, only the rounded integer, not the app's internal precision) —
-    /// per the derived-biosignal rule (CLAUDE.md), it ships the same way `spo2_candidate_82` ships:
+    /// per the derived-biosignal rule in NOOP's contributor rules, it ships the same way `spo2_candidate_82` ships:
     /// diagnostic-only, gated behind the display toggle, never written to `spo2Pct`, never scored.
     ///
     /// Gated to `spo2SingleChannelPlausible` (50...110) BEFORE the ceiling is applied, so a

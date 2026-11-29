@@ -41,7 +41,7 @@ import WhoopProtocol
 // densely — is this refinement's expected beneficiary and clears the gate on its own merits.
 //
 // SAFETY POSTURE. Default-off `Experimental` toggle (`PuffinExperiment.motionAwareWakeEnabled` /
-// `Strand/Screens/SettingsView.swift`), consistent with CLAUDE.md's rule for a derived physiological
+// `Strand/Screens/SettingsView.swift`), consistent with NOOP's contributor rule for a derived physiological
 // signal: land it as an opt-in refinement, never the default, until it has more than this one reference
 // night behind it. All thresholds below are NAMED CONSTANTS fixed a-priori from that reference night, not
 // fit to labels. Pure, deterministic, no I/O — the Kotlin twin is `WakeMotionRefinement.kt`.

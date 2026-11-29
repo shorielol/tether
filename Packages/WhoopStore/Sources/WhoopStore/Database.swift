@@ -563,7 +563,7 @@ extension WhoopStore {
         // `ppgWaveformSamples` has ZERO production callers on either platform: five test call sites on the
         // Swift side, none at all on Android. No analytic, no UI, no export, no diagnostic reads a waveform
         // row. That is the intended shape — the project's rule is to land unvalidated sensor work as
-        // instrumentation (decode + store, never a score; see CLAUDE.md and the withdrawn #194 PPG->HR
+        // instrumentation (decode + store, never a score; see NOOP's contributor rules and the withdrawn #194 PPG->HR
         // estimate), and this table exists so a BETTER estimator, HRV-from-PPG, or a waveform viewer can
         // later run over the ORIGINAL samples rather than the derived bpm. Do NOT "clean up" the reader as
         // dead code: the rows are the point, and the reader is how they are reachable.
@@ -667,7 +667,7 @@ extension WhoopStore {
         // absent channel must stay absent rather than become a fabricated 0.
         //
         // INSTRUMENTATION ONLY. Nothing reads these columns: no analytic, no score, no gate, no UI. That
-        // is deliberate — see the "validate against the artifact, not one match" rule in CLAUDE.md. The
+        // is deliberate — see the "validate against the artifact, not one match" rule in NOOP's contributor rules. The
         // point of this migration is that the data starts accruing NOW so a validated consumer is possible
         // LATER; landing a consumer at the same time would be scoring on evidence that does not exist yet.
         //
@@ -911,7 +911,7 @@ extension WhoopStore {
         // streamed turns can share to the second) so replay order is exact. `provider` isn't filtered
         // on for v1 (a conversation is a conversation across a provider switch) but is carried so a
         // future per-provider view/filter doesn't need another migration. Never added to the
-        // `.noopbak` backup whitelist (a separate, deliberate decision — CLAUDE.md's backup contract).
+        // `.noopbak` backup whitelist (a separate, deliberate decision — NOOP's backup contract).
         migrator.registerMigration("v43-coach-messages") { db in
             try db.create(table: "coachMessage", options: [.ifNotExists]) { t in
                 t.column("id", .text).primaryKey()

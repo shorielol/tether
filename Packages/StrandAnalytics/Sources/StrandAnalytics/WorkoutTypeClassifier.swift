@@ -21,7 +21,7 @@ import WhoopProtocol
 //
 // NOT a spectral/autocorrelation estimate. The gravity stream this classifier reads is ~1 Hz, well
 // below the Nyquist rate a real gait/pedal cadence would need (~1.5–3 Hz for walk/run strides). Per
-// the CLAUDE.md derived-signal rule (and the withdrawn PPG→HR estimate, #194), autocorrelation or
+// NOOP's derived-signal rule (and the withdrawn PPG→HR estimate, #194), autocorrelation or
 // spectral analysis on a fixed low sample rate can manufacture a peak at the RECORD period that looks
 // physiological but isn't — so this file never does that. Where the design doc talks about a "cadence
 // proxy" it means `motionCV` (coefficient of variation of the intensity series — a coarse burstiness/

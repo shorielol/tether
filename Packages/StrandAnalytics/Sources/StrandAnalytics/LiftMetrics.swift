@@ -16,7 +16,7 @@ import WhoopStore
 //    %HRR -> Edwards TRIMP). There is no validated public path from typed sets/reps/weight to a
 //    cardiovascular-strain equivalent — WHOOP's own muscular load runs velocity-based algorithms
 //    over strap accelerometer/gyroscope under an unpublished model — and deriving one here is the
-//    exact case `CLAUDE.md` warns about after the withdrawn PPG->HR estimate (#194).
+//    exact case NOOP's contributor rules warn about after the withdrawn PPG->HR estimate (#194).
 //
 //  • Per-exercise muscle weightings ("bench press = 0.7 triceps"). There is no published table to
 //    take them from. Inventing one would make every downstream per-muscle figure fiction wearing

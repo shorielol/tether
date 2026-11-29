@@ -449,7 +449,7 @@ final class DaytimeStressTests: XCTestCase {
         XCTAssertEqual(hrBaseline.baseline, 65.0, accuracy: 1e-6)
 
         // FOUR distinct injected HR elevations across the SAME day's waking hours — the repo's
-        // derived-signal rule (CLAUDE.md "validate against the artifact, not one match") requires
+        // derived-signal rule (NOOP's contributor rules: "validate against the artifact, not one match") requires
         // recovering MULTIPLE injected values, not a single high-vs-low pair. 65 (at baseline),
         // 72 (+7, mild), 80 (+15, exactly the validated margin), 95 (+30, well past it).
         let levels: [(hour: Int, bpm: Int)] = [(8, 65), (10, 72), (13, 80), (16, 95)]

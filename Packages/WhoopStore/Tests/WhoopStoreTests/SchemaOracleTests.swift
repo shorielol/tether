@@ -14,7 +14,7 @@ import GRDB
 /// Room and GRDB are independent reimplementations of one schema, so a migration added on one side
 /// can diverge until someone notices by hand — which already happened once (rrInterval's key was
 /// widened on Room v18 and only later on GRDB `v24-rr-seq`). Comparing both **resulting** schemas to
-/// one shared file is what turns CLAUDE.md's parity contract from a comment into a check.
+/// one shared file is what turns NOOP's parity contract from a comment into a check.
 ///
 /// The oracle records the **iOS/GRDB shape as canonical** (macOS is the reference implementation).
 /// Every way Android differs today is spelled out as an `android` / `iosAbsent` / `androidColumnOrder`

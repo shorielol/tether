@@ -110,7 +110,7 @@ final class PpgHrTests: XCTestCase {
     }
 
     func testSubLagInterpolationRecoversHrsThatIntegerLagQuantizes() throws {
-        // Derived-biosignal standard (CLAUDE.md): recover MULTIPLE injected values, not one. Each true HR
+        // Derived-biosignal standard (NOOP's contributor rules): recover MULTIPLE injected values, not one. Each true HR
         // here sits BETWEEN integer autocorrelation lags at 24 Hz (period = 1440/bpm samples), so the nearest
         // integer lag is > 2 bpm off and the default integer-lag estimator quantizes AWAY from the truth,
         // while the opt-in parabolic sub-lag interpolation (Variant A) refines the ACF peak and recovers it

@@ -2404,7 +2404,7 @@ public enum SleepStager {
         /// That pre-fix outcome resolves to DEEP only because the deep rule is written before the REM rule
         /// in `classifyOne`; statement order is not a reason, and re-deciding it is a live question. It is
         /// deliberately NOT re-decided here: doing so is a scoring change on the degenerate-distribution
-        /// nights, and this repo has no staged nights of that shape to validate it against (CLAUDE.md,
+        /// nights, and this repo has no staged nights of that shape to validate it against (NOOP's contributor rules,
         /// "validate against the artifact, not one match"). The point of naming the case is that the
         /// decision is now a one-line edit in `contradictsDepth` / `meetsIrregularBar` with a test that
         /// fails loudly, instead of an invisible consequence of statement order.
@@ -2445,7 +2445,7 @@ public enum SleepStager {
         /// the respiration term resolves. Narrowing the waiver (e.g. to epoch-level gaps within a night
         /// that HAS a respiration channel, versus a device with no channel at all) is a scoring change
         /// that needs validation data this repo does not have — see the "validate against the artifact,
-        /// not one match" rule in CLAUDE.md. `SleepStagerRespEvidenceTests` pins the current behaviour and
+        /// not one match" rule in NOOP's contributor rules. `SleepStagerRespEvidenceTests` pins the current behaviour and
         /// quantifies the bias so that decision can be made on numbers.
         var contradictsDepth: Bool {
             switch self {

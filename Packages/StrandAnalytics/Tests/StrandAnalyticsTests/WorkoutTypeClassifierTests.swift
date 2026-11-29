@@ -3,7 +3,7 @@ import XCTest
 import WhoopProtocol
 
 /// Synthetic-fixture tests for the coarse `WorkoutTypeClassifier` (and its `WorkoutClassFeatures`
-/// scoring directly). Per the CLAUDE.md derived-signal validation rule, each class is exercised with
+/// scoring directly). Per NOOP's derived-signal validation rule, each class is exercised with
 /// MULTIPLE distinct injected patterns rather than one lucky example, plus an ambiguous window that
 /// must NOT get a confident specific label.
 ///
