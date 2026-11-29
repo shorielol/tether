@@ -16,6 +16,7 @@ struct TetherCanvasWidgets: WidgetBundle {
         BedtimeWidget()
         SleepBankWidget()
         NightWidget()
+        BatteryWidget()
     }
 }
 
@@ -154,6 +155,19 @@ private struct HomeBody<Face: View>: View {
         face(family)
             .containerBackground(for: .widget) { AuroraWidgetBackground(tint: tint) }
             .widgetURL(URL(string: link))
+    }
+}
+
+struct BatteryWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "tether.battery", provider: CanvasProvider()) { entry in
+            HomeBody(entry: entry, tint: BatteryFace.green, link: entry.canvas?.charging == true ? "tether://charging" : "tether://strap") { _ in
+                BatteryFace(entry: entry)
+            }
+        }
+        .configurationDisplayName("Strap battery")
+        .description("Your strap's charge, and when it'll be full while it's on the charger.")
+        .supportedFamilies([.systemSmall])
     }
 }
 

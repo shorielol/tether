@@ -677,6 +677,20 @@ extension WhoopStore {
         }
     }
 
+    /// Battery readings with the charging bit, oldest first, for the charging estimate. Plain values so
+    /// they can leave the store's actor.
+    public func batteryCharge(deviceId: String, from: Int, to: Int,
+                              limit: Int) async throws -> [(ts: Int, soc: Double?, charging: Bool?)] {
+        try syncRead { db in
+            try Row.fetchAll(db, sql: """
+                SELECT ts, soc, charging FROM battery
+                WHERE deviceId = ? AND ts >= ? AND ts <= ?
+                ORDER BY ts ASC LIMIT ?
+                """, arguments: [deviceId, from, to, limit])
+                .map { (ts: $0["ts"], soc: $0["soc"], charging: $0["charging"]) }
+        }
+    }
+
     public func spo2Samples(deviceId: String, from: Int, to: Int, limit: Int) async throws -> [SpO2Sample] {
         try syncRead { db in
             try Row.fetchAll(db, sql: """

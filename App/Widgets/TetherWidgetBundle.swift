@@ -15,6 +15,7 @@ struct TetherWidgetBundle: WidgetBundle {
         RestingWidget()
         RecordingLiveActivity()
         WorkoutLiveActivity()
+        ChargingLiveActivity()
         TetherCanvasWidgets().body
         StartWorkoutControl()
         BreatheControl()

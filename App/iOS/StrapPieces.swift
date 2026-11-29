@@ -8,6 +8,8 @@ struct StrapStatus {
     var batteryPercent: Int?
     var lastHistorySync: Int?
     var isSyncingHistory: Bool
+    /// On its charger, from the strap's battery events.
+    var charging = false
 
     @MainActor init(_ collector: LiveCollector) {
         link = collector.link
@@ -45,6 +47,7 @@ struct StrapStatusCard: View {
     var body: some View {
         let collector = status
         HStack(spacing: 18) {
+            // While charging the ring shows a bolt and the card opens the charging sheet.
             battery(collector.batteryPercent)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
@@ -83,15 +86,21 @@ struct StrapStatusCard: View {
                     Text(percent.map(String.init) ?? "–").font(.title2.weight(.bold)).monospacedDigit()
                     if percent != nil { Text("%").font(.caption.weight(.semibold)).foregroundStyle(TetherBrand.sub) }
                 }
-                Text("Battery").font(.caption2.weight(.bold)).textCase(.uppercase).tracking(0.8)
-                    .foregroundStyle(TetherBrand.sub)
+                if status.charging {
+                    Label("Charging", systemImage: "bolt.fill").labelStyle(.iconOnly)
+                        .font(.caption.weight(.bold)).foregroundStyle(TetherBrand.good)
+                } else {
+                    Text("Battery").font(.caption2.weight(.bold)).textCase(.uppercase).tracking(0.8)
+                        .foregroundStyle(TetherBrand.sub)
+                }
             }
         }
         .frame(width: Self.ring, height: Self.ring)
     }
 
     private func state(_ collector: StrapStatus) -> (text: String, color: Color) {
-        switch collector.link {
+        if collector.charging { return ("Charging", TetherBrand.good) }
+        return switch collector.link {
         case .connected: (collector.heartRate == nil ? "Connected" : "On your wrist", TetherBrand.good)
         case .connecting: ("Connecting", TetherBrand.headsUp)
         case .reconnecting: ("Reconnecting", TetherBrand.headsUp)

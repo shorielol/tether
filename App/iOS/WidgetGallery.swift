@@ -54,7 +54,8 @@ struct WidgetGallery: View {
         let canvas = DayCanvas(day: day.day, dayStart: day.dayStart, heart: day.heart, sleep: day.sleep,
                                workouts: moment.hour >= 18.1 ? day.workouts : [], stress: day.stress, effort: effort,
                                targetLow: 55, targetHigh: 75, heardAt: Int(date.timeIntervalSince1970) - 60,
-                               recording: true, history: Array(history))
+                               recording: true, history: Array(history), battery: 58, charging: moment == .night,
+                               fullAt: Int(date.timeIntervalSince1970) + 61 * 60)
         return CanvasEntry(date: date, plan: sample.plan, canvas: canvas)
     }
 
@@ -80,6 +81,10 @@ struct WidgetGallery: View {
                 HStack(spacing: 16) {
                     home(.systemSmall, tint: ForecastFace.amber) { ForecastFace(entry: canvas, family: .systemSmall) }
                     nightStand { NightFace(entry: canvas) }
+                }
+                HStack(spacing: 16) {
+                    home(.systemSmall, tint: BatteryFace.green) { BatteryFace(entry: canvas) }
+                    Spacer()
                 }
                 edgeToEdge(.systemLarge) { AuraFace(entry: canvas, family: .systemLarge) }
                 label("New · lock screen")

@@ -57,10 +57,15 @@ public struct DayCanvas: Codable, Sendable, Equatable {
     public let recording: Bool
     /// Up to `historyDays` finished days, oldest first.
     public let history: [Sketch]
+    /// The strap's battery, whether it's on the charger, and when it'll be full. Nil when not known;
+    /// canvases saved before these existed read them as nil.
+    public let battery: Int?
+    public let charging: Bool?
+    public let fullAt: Int?
 
     public init(day: String, dayStart: Int, heart: [Int?], sleep: [Span], workouts: [Span], stress: [Double?],
                 effort: Double?, targetLow: Int?, targetHigh: Int?, heardAt: Int?, recording: Bool,
-                history: [Sketch]) {
+                history: [Sketch], battery: Int? = nil, charging: Bool? = nil, fullAt: Int? = nil) {
         self.day = day
         self.dayStart = dayStart
         self.heart = Self.padded(heart, to: Self.slots)
@@ -73,6 +78,9 @@ public struct DayCanvas: Codable, Sendable, Equatable {
         self.heardAt = heardAt
         self.recording = recording
         self.history = Array(history.suffix(Self.historyDays))
+        self.battery = battery
+        self.charging = charging
+        self.fullAt = fullAt
     }
 
     /// Averages minute readings into quarter hours from `dayStart`. Readings outside the day are left out.
@@ -113,12 +121,13 @@ public struct DayCanvas: Codable, Sendable, Equatable {
         let filled = heart.lazy.filter { $0 != nil }.count
         let stressed = stress.lazy.filter { $0 != nil }.count
         let effortText = effort.map { String(Int($0)) } ?? "-"
-        return "\(urgentKey(at: now))|e\(effortText)|q\(filled)|s\(stressed)"
+        let batteryText = battery.map { String($0 / 5) } ?? "-"
+        return "\(urgentKey(at: now))|e\(effortText)|q\(filled)|s\(stressed)|b\(batteryText)"
     }
 
     /// Changes a widget should show straight away: a new day, night or workout, the target, the strap's link.
     public func urgentKey(at now: Int) -> String {
-        "\(day)|n\(sleep.count)|w\(workouts.count)|t\(targetState.rawValue)|r\(recording)|h\(heardRecently(at: now))"
+        "\(day)|n\(sleep.count)|w\(workouts.count)|t\(targetState.rawValue)|r\(recording)|h\(heardRecently(at: now))|c\(charging == true)"
     }
 
     private static func padded<T>(_ values: [T?], to count: Int) -> [T?] {

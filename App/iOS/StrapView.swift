@@ -3,7 +3,7 @@ import TetherCore
 
 /// The pages the Strap sheet's rows open.
 enum StrapPage: Hashable {
-    case alarm, health, alert, bedtime, files, sync
+    case alarm, health, alert, bedtime, files, sync, charging
 }
 
 /// The strap at a glance: one status card, the alarm as one line, and a row per setting that opens its
@@ -23,7 +23,13 @@ struct StrapView: View {
                     ExpiryCard(status: expiry)
                 }
                 if model.collector.isPaired || Self.fixture != nil {
-                    StrapStatusCard(status: Self.fixture ?? StrapStatus(model.collector))
+                    if model.strapCharge?.charging == true {
+                        NavigationLink(value: StrapPage.charging) { StrapStatusCard(status: status) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens charging")
+                    } else {
+                        StrapStatusCard(status: status)
+                    }
                     StrapSyncButton()
                     SectionLabel(text: "Alarm").padding(.top, 8)
                     AlarmRow(alarm: model.collector.alarm)
@@ -109,7 +115,22 @@ struct StrapView: View {
         .padding(.top, 12)
     }
 
+    /// The status card's numbers, with charging from the strap's battery events.
+    private var status: StrapStatus {
+        var status = Self.fixture ?? StrapStatus(model.collector)
+        status.charging = model.strapCharge?.charging == true
+        return status
+    }
+
     @ViewBuilder private func destination(_ page: StrapPage) -> some View {
+        if page == .charging {
+            StrapChargingView()
+        } else {
+            pageContent(page)
+        }
+    }
+
+    @ViewBuilder private func pageContent(_ page: StrapPage) -> some View {
         TabScreen {
             switch page {
             case .alarm:
@@ -130,6 +151,8 @@ struct StrapView: View {
             case .sync:
                 ScreenHeader(eyebrow: "Strap", title: "Sync details")
                 HistoryCard()
+            case .charging:
+                EmptyView()
                 LiveCard()
             }
         }

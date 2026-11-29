@@ -84,6 +84,11 @@ final class AppModel {
     let workout = WorkoutSession()
     /// Days in a row with the strap on; nil until first read.
     private(set) var streak: WearStreak?
+    /// The strap on its charger, from its battery events. Nil before the first read.
+    private(set) var strapCharge: ChargeEstimate?
+    @ObservationIgnored private let chargingCard = ChargingActivityController()
+    @ObservationIgnored private var batteryReadings: [ChargeEstimate.Reading] = []
+    @ObservationIgnored private var batteryReadAt: Date?
     /// Past days' wear hours, re-read every few minutes since a history sync can fill them in.
     private var streakPast: (dayStart: Int, readAt: Date, hours: [Double])?
     private static let streakPastRefresh: TimeInterval = 10 * 60
@@ -482,6 +487,7 @@ final class AppModel {
             await self?.loadStoredNights()
             while !Task.isCancelled {
                 await self?.refreshRecordingCard(canStart: true)
+                await self?.refreshCharge(canStart: true)
                 await self?.refreshToday()
                 await self?.refreshStreak()
                 await self?.scoreNights()
@@ -766,6 +772,7 @@ final class AppModel {
         morningLoop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refreshRecordingCard(canStart: false)
+                await self?.refreshCharge(canStart: false)
                 await self?.scheduleGapAlert()
                 await self?.morningPass()
                 self?.publishPlan()
@@ -906,7 +913,9 @@ final class AppModel {
                                workouts: workouts.map { .init(start: $0.start, end: $0.end, kind: $0.kind.rawValue) },
                                stress: stress, effort: today?.effort, targetLow: plan.targetLow,
                                targetHigh: plan.targetHigh, heardAt: heardAt, recording: recording,
-                               history: history.filter { $0.day != plan.day })
+                               history: history.filter { $0.day != plan.day },
+                               battery: strapCharge?.percent ?? collector.batteryPercent,
+                               charging: strapCharge?.charging, fullAt: strapCharge?.fullAt)
         do {
             try store.writeCanvas(canvas)
         } catch {
@@ -933,6 +942,40 @@ final class AppModel {
         } catch {
             storeError = "Couldn't update the lock-screen widgets: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: - Charging
+
+    /// Battery events are read from the store at most every few minutes (they arrive every ~8); the live
+    /// Bluetooth level is folded in on every pass.
+    private static let batteryReadInterval: TimeInterval = 4 * 60
+    private static let batteryHistorySeconds = 30 * 86_400
+
+    /// Whether the strap is charging and when it'll be full, then the charging Live Activity to match.
+    func refreshCharge(canStart: Bool) async {
+        #if DEBUG
+        if let fixture = DebugFixture.charge {
+            strapCharge = fixture
+            await chargingCard.sync(fixture, canStart: canStart)
+            return
+        }
+        #endif
+        guard collector.isPaired else {
+            strapCharge = nil
+            await chargingCard.end()
+            return
+        }
+        let now = Date()
+        if batteryReadAt.map({ now.timeIntervalSince($0) >= Self.batteryReadInterval }) ?? true {
+            let end = Int(now.timeIntervalSince1970)
+            if let readings = try? await sink.batteryReadings(from: end - Self.batteryHistorySeconds, to: end) {
+                batteryReadings = readings
+                batteryReadAt = now
+            }
+        }
+        strapCharge = ChargeEstimate.make(readings: batteryReadings, livePercent: collector.batteryPercent,
+                                          now: Int(now.timeIntervalSince1970))
+        await chargingCard.sync(strapCharge, canStart: canStart)
     }
 
     // MARK: - Recording card (Live Activity)

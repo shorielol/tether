@@ -81,6 +81,34 @@ struct DayCanvasTests {
         #expect(store.readCanvas() == Self.canvas())
     }
 
+    @Test func chargingIsUrgentAndBatteryMovesInFivePercentSteps() {
+        let now = Self.start + 3_700
+        func canvas(_ battery: Int?, _ charging: Bool?) -> DayCanvas {
+            DayCanvas(day: "d", dayStart: Self.start, heart: [], sleep: [], workouts: [], stress: [], effort: nil,
+                      targetLow: nil, targetHigh: nil, heardAt: nil, recording: false, history: [],
+                      battery: battery, charging: charging)
+        }
+        #expect(canvas(50, false).urgentKey(at: now) != canvas(50, true).urgentKey(at: now))
+        #expect(canvas(51, false).shownKey(at: now) == canvas(54, false).shownKey(at: now))
+        #expect(canvas(54, false).shownKey(at: now) != canvas(55, false).shownKey(at: now))
+    }
+
+    @Test func canvasesSavedBeforeTheBatteryStillRead() throws {
+        let canvas = Self.canvas()
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(canvas)) as! [String: Any]
+        json["battery"] = nil
+        json["charging"] = nil
+        let decoded = try JSONDecoder().decode(DayCanvas.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.battery == nil)
+        #expect(decoded.charging == nil)
+    }
+
+    @Test func chargingStatusSaysWhatTheIslandShows() {
+        #expect(ChargingStatus(percent: 58, fullAt: nil, isFull: false).headline == "58% charging")
+        #expect(ChargingStatus(percent: 100, fullAt: nil, isFull: true).headline == "Strap full")
+        #expect(ChargingStatus(percent: nil, fullAt: nil, isFull: false).fraction == 0)
+    }
+
     @Test func oldPlansWithoutTheNeedPartsStillRead() throws {
         let plan = DayPlanTests.plan()
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(plan)) as! [String: Any]

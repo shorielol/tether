@@ -10,6 +10,23 @@ enum DebugFixture {
 
     static var liveHeartRate: Int? { isOn ? 74 : nil }
 
+    /// `-tether.debugCharging 58` puts the strap on its charger at that level, gaining 14% in 20 minutes,
+    /// with a past charge six days ago, for screenshots of the charging sheet and Live Activity.
+    static var charge: ChargeEstimate? {
+        let level = UserDefaults.standard.integer(forKey: "tether.debugCharging")
+        guard level > 0 else { return nil }
+        let now = Int(Date().timeIntervalSince1970), day = 86_400
+        let readings: [ChargeEstimate.Reading] = [
+            .init(ts: now - 6 * day, percent: 22, charging: true), .init(ts: now - 6 * day + 1_500, percent: 50, charging: true),
+            .init(ts: now - 6 * day + 3_000, percent: 74, charging: true),
+            .init(ts: now - 6 * day + 5_100, percent: 100, charging: false),
+            .init(ts: now - 1_200, percent: Double(level - 14), charging: true),
+            .init(ts: now - 600, percent: Double(level - 7), charging: true),
+            .init(ts: now - 20, percent: Double(level), charging: true),
+        ]
+        return ChargeEstimate.make(readings: readings, livePercent: level, now: now)
+    }
+
     static func today(profile: UserProfile?) -> TodaySnapshot? {
         guard isOn else { return nil }
         let day = dayStreams()

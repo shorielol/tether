@@ -75,6 +75,12 @@ public actor WhoopStoreSink: SampleSink {
     }
 
     /// The strap's motion between two times, from its history. Empty until a history sync has brought some.
+    /// The strap's battery events, with the charge and the charging bit, for `ChargeEstimate`.
+    public func batteryReadings(from: Int, to: Int, limit: Int = 20_000) async throws -> [ChargeEstimate.Reading] {
+        try await openStore().batteryCharge(deviceId: Self.deviceId, from: from, to: to, limit: limit)
+            .map { ChargeEstimate.Reading(ts: $0.ts, percent: $0.soc, charging: $0.charging) }
+    }
+
     public func gravity(from: Int, to: Int, limit: Int = 100_000) async throws -> [GravitySample] {
         try await openStore().gravitySamples(deviceId: Self.deviceId, from: from, to: to, limit: limit)
     }
