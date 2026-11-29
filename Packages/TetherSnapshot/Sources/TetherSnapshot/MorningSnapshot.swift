@@ -65,6 +65,7 @@ public struct SnapshotStore: @unchecked Sendable {
     public static let appGroup = "group.com.shorielol.tether"
     static let key = "tether.morningSnapshot"
     static let planKey = "tether.dayPlan"
+    static let canvasKey = "tether.dayCanvas"
 
     private let defaults: UserDefaults
 
@@ -97,5 +98,15 @@ public struct SnapshotStore: @unchecked Sendable {
         if let current = readPlan(), current.sameShown(as: plan) { return false }
         defaults.set(try JSONEncoder().encode(plan), forKey: Self.planKey)
         return true
+    }
+
+    public func readCanvas() -> DayCanvas? {
+        guard let data = defaults.data(forKey: Self.canvasKey) else { return nil }
+        return try? JSONDecoder().decode(DayCanvas.self, from: data)
+    }
+
+    /// Saves today's canvas. Reloading is the caller's call, through `WidgetReloadGate`.
+    public func writeCanvas(_ canvas: DayCanvas) throws {
+        defaults.set(try JSONEncoder().encode(canvas), forKey: Self.canvasKey)
     }
 }

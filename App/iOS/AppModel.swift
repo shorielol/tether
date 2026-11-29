@@ -869,10 +869,57 @@ final class AppModel {
                            sharpest: forecast?.bestWindow, dipMinute: forecast?.dipMinute,
                            coffeeByMinute: forecast?.coffeeCutoffMinute, napWindow: forecast?.napWindow, energy: energy,
                            bedtimeAt: bedtimeAt, needMin: coach?.need.totalMin, alarmAt: alarmAt,
-                           alarmConfirmed: alarmAt != nil && confirmed, recentBedtimes: goals.recentBedtimes(nights))
+                           alarmConfirmed: alarmAt != nil && confirmed, recentBedtimes: goals.recentBedtimes(nights),
+                           needBaseMin: coach?.need.baseMin, needDebtMin: coach?.need.debtMin,
+                           needEffortMin: coach?.need.effortMin)
         dayPlan = plan
         guard let store = SnapshotStore.shared() else { return }
-        if (try? store.writePlan(plan)) == true { WidgetCenter.shared.reloadAllTimelines() }
+        let planChanged = (try? store.writePlan(plan)) == true
+        let canvasDue = publishCanvas(plan: plan, store: store)
+        if planChanged || canvasDue { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    private static let canvasHistoryKey = "tether.canvas.history"
+    private static let reloadGateKey = "tether.widget.gate"
+
+    /// Today drawn as data for the Day dial, Aura, the companion and the tank. Returns true when the reload
+    /// gate says the widgets should redraw (something shown changed, at most every 15 minutes).
+    private func publishCanvas(plan: DayPlan, store: SnapshotStore) -> Bool {
+        let now = Int(Date().timeIntervalSince1970)
+        let defaults = UserDefaults.standard
+        let heart = DayCanvas.quarterHours((today?.minuteSeries ?? []).map { ($0.ts, $0.bpm) }, dayStart: plan.dayStart)
+        var stress = [Double?](repeating: nil, count: 24)
+        for hour in today?.stressHours ?? [] where (0..<24).contains(hour.hour) { stress[hour.hour] = hour.level }
+        let night = latestNight ?? lastNight
+        let sleep = (night?.stages ?? []).map { DayCanvas.Span(start: $0.start, end: $0.end, kind: $0.kind.rawValue) }
+        let sketch = DayCanvas.Sketch(day: plan.day, chargePercent: plan.chargePercent, zoneName: plan.zoneName, heart: heart)
+        let saved = defaults.data(forKey: Self.canvasHistoryKey)
+            .flatMap { try? JSONDecoder().decode([DayCanvas.Sketch].self, from: $0) } ?? []
+        let history = DayCanvas.rolled(saved, with: sketch)
+        if let data = try? JSONEncoder().encode(history) { defaults.set(data, forKey: Self.canvasHistoryKey) }
+        var heardAt = collector.lastSampleAt
+        var recording = collector.link == .connected
+        #if DEBUG
+        if DebugFixture.isOn { heardAt = now - 30; recording = true }
+        #endif
+        let canvas = DayCanvas(day: plan.day, dayStart: plan.dayStart, heart: heart, sleep: sleep,
+                               workouts: workouts.map { .init(start: $0.start, end: $0.end, kind: $0.kind.rawValue) },
+                               stress: stress, effort: today?.effort, targetLow: plan.targetLow,
+                               targetHigh: plan.targetHigh, heardAt: heardAt, recording: recording,
+                               history: history.filter { $0.day != plan.day })
+        do {
+            try store.writeCanvas(canvas)
+        } catch {
+            storeError = "Couldn't update the home-screen widgets: \(error.localizedDescription)"
+            return false
+        }
+        let gate = defaults.data(forKey: Self.reloadGateKey)
+            .flatMap { try? JSONDecoder().decode(WidgetReloadGate.self, from: $0) } ?? WidgetReloadGate()
+        guard let next = gate.reload(shown: canvas.shownKey(at: now), urgent: canvas.urgentKey(at: now), now: now) else {
+            return false
+        }
+        if let data = try? JSONEncoder().encode(next) { defaults.set(data, forKey: Self.reloadGateKey) }
+        return true
     }
 
     private func publishMorning(night: NightSummary?, baselineNights: Int) {

@@ -27,11 +27,17 @@ public struct DayPlan: Codable, Sendable, Equatable {
     public let alarmConfirmed: Bool
     /// The last few nights, oldest first: in bed by the bedtime goal or not. Empty when unknown.
     public let recentBedtimes: [Bool]
+    /// Tonight's need in parts, for the Sleep bank: the base for your age, catch-up on short nights, and
+    /// extra after a hard day. They add up to `needMin`.
+    public let needBaseMin: Double?
+    public let needDebtMin: Double?
+    public let needEffortMin: Double?
 
     public init(day: String, dayStart: Int, chargePercent: Int?, zoneName: String?, advice: String?, sleepMin: Double?,
                 targetLow: Int?, targetHigh: Int?, sharpest: ClosedRange<Int>?, dipMinute: Int?, coffeeByMinute: Int?,
                 napWindow: ClosedRange<Int>?, energy: [Int], bedtimeAt: Int?, needMin: Double?, alarmAt: Int?,
-                alarmConfirmed: Bool, recentBedtimes: [Bool] = []) {
+                alarmConfirmed: Bool, recentBedtimes: [Bool] = [], needBaseMin: Double? = nil,
+                needDebtMin: Double? = nil, needEffortMin: Double? = nil) {
         self.day = day
         self.dayStart = dayStart
         self.chargePercent = chargePercent
@@ -50,14 +56,18 @@ public struct DayPlan: Codable, Sendable, Equatable {
         self.alarmAt = alarmAt
         self.alarmConfirmed = alarmConfirmed
         self.recentBedtimes = recentBedtimes
+        self.needBaseMin = needBaseMin
+        self.needDebtMin = needDebtMin
+        self.needEffortMin = needEffortMin
     }
 
     private enum CodingKeys: String, CodingKey {
         case day, dayStart, chargePercent, zoneName, advice, sleepMin, targetLow, targetHigh, sharpest, dipMinute
         case coffeeByMinute, napWindow, energy, bedtimeAt, needMin, alarmAt, alarmConfirmed, recentBedtimes
+        case needBaseMin, needDebtMin, needEffortMin
     }
 
-    /// Plans written before `recentBedtimes` existed still read.
+    /// Plans written before `recentBedtimes` and the need parts existed still read.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         day = try c.decode(String.self, forKey: .day)
@@ -78,6 +88,9 @@ public struct DayPlan: Codable, Sendable, Equatable {
         alarmAt = try c.decodeIfPresent(Int.self, forKey: .alarmAt)
         alarmConfirmed = try c.decodeIfPresent(Bool.self, forKey: .alarmConfirmed) ?? false
         recentBedtimes = try c.decodeIfPresent([Bool].self, forKey: .recentBedtimes) ?? []
+        needBaseMin = try c.decodeIfPresent(Double.self, forKey: .needBaseMin)
+        needDebtMin = try c.decodeIfPresent(Double.self, forKey: .needDebtMin)
+        needEffortMin = try c.decodeIfPresent(Double.self, forKey: .needEffortMin)
     }
 
     /// Everything the widget shows, so an unchanged plan doesn't spend a widget reload.
@@ -91,7 +104,8 @@ public struct DayPlan: Codable, Sendable, Equatable {
         DayPlan(day: day, dayStart: dayStart, chargePercent: chargePercent, zoneName: zoneName, advice: advice,
                 sleepMin: sleepMin, targetLow: targetLow, targetHigh: targetHigh, sharpest: sharpest, dipMinute: dipMinute,
                 coffeeByMinute: coffeeByMinute, napWindow: napWindow, energy: energy, bedtimeAt: bedtimeAt, needMin: needMin,
-                alarmAt: alarmAt, alarmConfirmed: alarmConfirmed, recentBedtimes: recentBedtimes)
+                alarmAt: alarmAt, alarmConfirmed: alarmConfirmed, recentBedtimes: recentBedtimes,
+                needBaseMin: needBaseMin, needDebtMin: needDebtMin, needEffortMin: needEffortMin)
     }
 
     func time(_ minute: Int) -> Int { dayStart + minute * 60 }

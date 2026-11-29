@@ -45,7 +45,7 @@ struct MainTabs: View {
         case "sleep": Destination(section: .today, path: [.sleep])
         case "strap": Destination(section: .today, strap: true)
         case "marks": Destination(section: .today, path: [.marks])
-        case "breathe": Destination(section: .today, path: [.stress, .breathe])
+        case "breathe": Destination(section: .today, path: [.breathe])
         case "coach": Destination(section: .today, path: [.coach])
         default: nil
         }
@@ -56,6 +56,7 @@ struct MainTabs: View {
     @State private var todayPath: [TodayDetail]
     @State private var showingStrap: Bool
     @State private var showingCheckUp = false
+    @State private var showingKinds = false
 
     init() {
         var start = Destination(section: .today)
@@ -87,12 +88,32 @@ struct MainTabs: View {
         .sheet(isPresented: $showingCheckUp) {
             CheckUpSheet().presentationBackground(TetherBrand.ink)
         }
+        .confirmationDialog("Start an activity", isPresented: $showingKinds, titleVisibility: .visible) {
+            ForEach(Workout.Kind.allCases, id: \.self) { kind in
+                Button(kind.name) { model.workout.start(kind) }
+            }
+        }
         .fullScreenCover(isPresented: Binding(get: { model.workout.isShowing }, set: { model.workout.isShowing = $0 })) {
             LiveWorkoutScreen()
         }
         // Lock-screen widgets open `tether://today` or `tether://sleep`; the recording card opens `tether://strap`.
         .onOpenURL { url in
-            if url.scheme == "tether", url.host() == "workout" { model.workout.isShowing = model.workout.live != nil; return }
+            if url.scheme == "tether", url.host() == "workout" {
+                // The Start workout control opens the activity picker; other links open the live workout.
+                if model.workout.live != nil {
+                    model.workout.isShowing = true
+                } else if url.path() == "/start" {
+                    selection = .today
+                    showingKinds = true
+                }
+                return
+            }
+            if url.scheme == "tether", url.host() == "sync" {
+                selection = .today
+                todayPath = []
+                Task { await model.syncNow() }
+                return
+            }
             guard url.scheme == "tether", let destination = url.host().flatMap(Self.destination) else { return }
             selection = destination.section
             todayPath = destination.path
