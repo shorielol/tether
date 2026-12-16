@@ -10,6 +10,7 @@ enum WidgetPalette {
     static let dusk = Color(red: 140 / 255, green: 155 / 255, blue: 1)
     static let duskLight = Color(red: 183 / 255, green: 192 / 255, blue: 1)
     static let track = Color.white.opacity(0.12)
+    static let bone = Color(red: 233 / 255, green: 225 / 255, blue: 207 / 255)
 
     /// Charge zone by name, as the app colours it.
     static func zone(_ name: String?) -> Color {
@@ -27,13 +28,25 @@ enum WidgetPalette {
     }
 }
 
-/// Plain black behind every widget, as Apple's own dark widgets. `tint` and `second` are kept so
-/// the call sites read the same; colour now lives in the widget's content, not its background.
+/// Black with the app's soft warm-white light at the top. `tint` and `second` are kept so the call
+/// sites read the same; colour lives in the widget's content, not its background.
 struct WidgetBackground: View {
     var tint: Color = WidgetPalette.ink
     var second: Color = WidgetPalette.ink
 
-    var body: some View { WidgetPalette.ink }
+    var body: some View {
+        GeometryReader { geo in
+            let size = max(geo.size.width, geo.size.height) * 1.1
+            ZStack(alignment: .top) {
+                WidgetPalette.ink
+                Circle().fill(WidgetPalette.bone.opacity(0.26))
+                    .frame(width: size, height: size)
+                    .blur(radius: size * 0.19)
+                    .offset(y: -size * 0.62)
+            }
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+        }
+    }
 }
 
 /// A small uppercase label, the widgets' eyebrow.

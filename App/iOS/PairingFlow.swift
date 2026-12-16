@@ -26,7 +26,7 @@ struct PairingFlow: View {
         .padding(.horizontal, 20)
         .padding(.top, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(TetherBrand.ink)
+        .background { Backdrop() }
         .animation(.smooth(duration: 0.3), value: step)
     }
 

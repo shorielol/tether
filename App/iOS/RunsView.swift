@@ -35,7 +35,7 @@ struct RunsView: View {
         }
         .navigationDestination(item: $opened) { start in
             if let run = model.runs.first(where: { $0.start == start }) {
-                RunSummaryView(run: run).background(TetherBrand.ink)
+                RunSummaryView(run: run).background { Backdrop() }
             }
         }
         .confirmationDialog("Delete this route?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),

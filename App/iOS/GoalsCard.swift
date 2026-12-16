@@ -37,7 +37,7 @@ struct GoalsCard: View {
         .sheet(isPresented: $editing) {
             GoalsSheet(goals: model.goals) { model.goals = $0 }
                 .presentationDetents([.medium, .large])
-                .presentationBackground(TetherBrand.ink)
+                .presentationBackground { Backdrop() }
         }
     }
 }

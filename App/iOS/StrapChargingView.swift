@@ -32,7 +32,7 @@ struct StrapChargingView: View {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .background(TetherBrand.ink)
+        .background { Backdrop() }
         .foregroundStyle(TetherBrand.text)
     }
 

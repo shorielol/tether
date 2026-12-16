@@ -10,9 +10,9 @@ struct LiveWorkoutScreen: View {
             if let kind = model.workout.pending {
                 RunStartView(kind: kind)
             } else if let summary = model.workout.summary, let run = summary.run {
-                RunSummaryView(run: run, summary: summary) { model.workout.close() }
+                RunSummaryView(run: run, summary: summary) { model.workout.close() }.background { Backdrop() }
             } else if let summary = model.workout.summary {
-                WorkoutSummaryView(summary: summary)
+                WorkoutSummaryView(summary: summary).background { Backdrop() }
             } else if let live = model.workout.live, let track = live.track {
                 // Mid-run the layout must hold: text grows to the second accessibility size, no further.
                 LiveRunView(live: live, track: track).dynamicTypeSize(...DynamicTypeSize.accessibility2)

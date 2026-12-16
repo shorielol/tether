@@ -1,8 +1,8 @@
 import SwiftUI
 import TetherCore
 
-/// Colour tokens. Black: true black behind everything, solid grey cards, neutral greys for text, and
-/// colour kept for data (zones, Charge) and the one ember action per screen.
+/// Colour tokens. Black with one soft warm-white light at the top, glass cards, neutral greys for text,
+/// and colour kept for data (zones, Charge) and the one ember action per screen.
 enum TetherBrand {
     static let ink = Color.black
     static let text = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
@@ -15,11 +15,14 @@ enum TetherBrand {
     static let navy = Color(red: 27 / 255, green: 31 / 255, blue: 58 / 255)
     static let good = Color(red: 127 / 255, green: 214 / 255, blue: 168 / 255)
     static let headsUp = Color(red: 242 / 255, green: 184 / 255, blue: 75 / 255)
-    /// iOS's dark grouped card colour, solid, so nothing shows through.
-    static let cardFill = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+    /// Glass: a faint white over the backdrop, so the light at the top shows through.
+    static let cardFill = Color.white.opacity(0.06)
     /// Hairlines and dividers.
     static let cardStroke = Color.white.opacity(0.08)
     static let track = Color.white.opacity(0.12)
+    /// How bright the backdrop's light is on ordinary screens. Workout screens use 0.3 in the zone's
+    /// colour; here small grey text sits on it, so it stays lower (checked for 4.5:1 contrast).
+    static let glowStrength = 0.3
     /// Text on an ember button. White on ember fails contrast; this dark brown passes.
     static let onEmber = Color(red: 26 / 255, green: 14 / 255, blue: 6 / 255)
 
@@ -72,7 +75,8 @@ struct PrimaryButton: View {
     }
 }
 
-/// A card: a solid dark-grey panel on black, as in Fitness and Health. No edge light, no blur.
+/// A glass card: a faint white fill with an edge that catches the light at the top. No blur: a
+/// material per card costs frames while scrolling, and the backdrop is already soft.
 struct GlassPanel: ViewModifier {
     var cornerRadius: CGFloat = 24
 
@@ -80,6 +84,12 @@ struct GlassPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background(TetherBrand.cardFill, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0.06)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1)
+            )
             .contentShape(shape)
     }
 }

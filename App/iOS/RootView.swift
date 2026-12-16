@@ -22,7 +22,7 @@ struct RootView: View {
             }
             #endif
         }
-        .background(TetherBrand.ink)
+        .background { Backdrop() }
         .foregroundStyle(TetherBrand.text)
     }
 }
@@ -91,13 +91,13 @@ struct MainTabs: View {
                              ask: { selection = .today; todayPath = [.coach] })
         }
         .sheet(isPresented: $showingCheckUp) {
-            CheckUpSheet().presentationBackground(TetherBrand.ink)
+            CheckUpSheet().presentationBackground { Backdrop() }
         }
         .sheet(isPresented: $showingCharging) {
             StrapChargingView()
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(TetherBrand.ink)
+                .presentationBackground { Backdrop() }
         }
         // Putting the strap on its charger while Tether is open shows the charging sheet once.
         .onChange(of: model.strapCharge?.charging) { was, now in

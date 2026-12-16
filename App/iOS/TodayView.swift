@@ -31,8 +31,8 @@ struct TodayView: View {
                 .navigationDestination(for: TodayDetail.self) { detail in
                     destination(detail)
                         .navigationTransition(.zoom(sourceID: zoomSource, in: zoom))
-                        .background(TetherBrand.ink)
-                        .toolbarBackground(TetherBrand.ink, for: .navigationBar)
+                        .background { Backdrop() }
+                        .toolbarBackground(.hidden, for: .navigationBar)
                 }
         }
         .sheet(isPresented: $showingStrap) {
@@ -40,10 +40,10 @@ struct TodayView: View {
                 .safeAreaPadding(.top, 16)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(TetherBrand.ink)
+                .presentationBackground { Backdrop() }
         }
         .sheet(isPresented: $showingCheckUp) {
-            CheckUpSheet().presentationBackground(TetherBrand.ink)
+            CheckUpSheet().presentationBackground { Backdrop() }
         }
         .task(id: model.journalDue) {
             let day = Date.now.formatted(.iso8601.year().month().day())
