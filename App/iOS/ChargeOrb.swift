@@ -1,7 +1,7 @@
 import SwiftUI
 import TetherCore
 
-/// Today's hero: Charge in a glass orb. The ring draws to the value, your normal sits as a faint arc on
+/// Today's hero: Charge as a ring on black. The ring draws to the value, your normal sits as a faint arc on
 /// the track, and the number rolls in from a dash. Before Charge exists the ring counts learning nights.
 struct ChargeOrb: View {
     let charge: Double?
@@ -13,7 +13,7 @@ struct ChargeOrb: View {
     @State private var shown = false
 
     static let fullSize: CGFloat = 216
-    private var line: CGFloat { size * 0.046 }
+    private var line: CGFloat { size * 0.06 }
     private var inset: CGFloat { size * 0.074 }
     private var compact: Bool { size < Self.fullSize }
 
@@ -30,42 +30,15 @@ struct ChargeOrb: View {
 
     var body: some View {
         ZStack {
-            bead
             ring
             centre
         }
         .frame(width: size, height: size)
-        // The glow spills past the orb without taking any layout space.
-        .background { glow.allowsHitTesting(false) }
         .frame(maxWidth: .infinity)
         .entrance($shown, Motion.draw, delay: 0.1)
         .haptic(.impact(flexibility: .soft, intensity: 0.6), trigger: shown && charge != nil)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibility)
-    }
-
-    private var glow: some View {
-        Circle()
-            .fill(RadialGradient(colors: [tint.opacity(0.32), tint.opacity(0.08), .clear],
-                                 center: .center, startRadius: size * 0.2, endRadius: size * 0.7))
-            .frame(width: size * 1.4, height: size * 1.4)
-            .opacity(shown ? 1 : 0)
-    }
-
-    private var bead: some View {
-        Circle()
-            .fill(LinearGradient(colors: [Color.white.opacity(0.11), Color.white.opacity(0.02)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay(Circle().strokeBorder(
-                LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.04)],
-                               startPoint: .top, endPoint: .bottom), lineWidth: 1))
-            .overlay(alignment: .top) {
-                // A soft highlight on the upper edge, as on a glass bead.
-                Ellipse().fill(Color.white.opacity(0.07))
-                    .frame(width: size * 0.62, height: size * 0.22)
-                    .blur(radius: 10)
-                    .offset(y: size * 0.07)
-            }
     }
 
     private var ring: some View {
@@ -80,7 +53,6 @@ struct ChargeOrb: View {
             Circle().inset(by: inset)
                 .trim(from: 0, to: shown ? fraction : 0)
                 .stroke(tint, style: stroke)
-                .shadow(color: tint.opacity(0.55), radius: 8)
         }
         .rotationEffect(.degrees(-90))
     }

@@ -69,7 +69,7 @@ private struct ChargeWidgetBody: View {
         ChargeFace(snapshot: entry.fresh, family: family)
             .containerBackground(for: .widget) {
                 if family == .systemSmall {
-                    AuroraWidgetBackground(tint: WidgetPalette.zone(WidgetPalette.zoneName(entry.fresh?.charge.map { Int($0.rounded()) })))
+                    WidgetBackground(tint: WidgetPalette.zone(WidgetPalette.zoneName(entry.fresh?.charge.map { Int($0.rounded()) })))
                 }
             }
     }

@@ -164,12 +164,12 @@ private struct WorkoutClock: View {
 }
 
 enum WorkoutPalette {
-    static let text = Color(red: 242 / 255, green: 244 / 255, blue: 247 / 255)
-    static let sub = Color(red: 163 / 255, green: 169 / 255, blue: 181 / 255)
+    static let text = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
+    static let sub = Color(red: 152 / 255, green: 152 / 255, blue: 159 / 255)
     static let ember = Color(red: 1, green: 138 / 255, blue: 76 / 255)
     static let dusk = Color(red: 140 / 255, green: 155 / 255, blue: 1)
     static let green = Color(red: 127 / 255, green: 214 / 255, blue: 168 / 255)
-    static let card = Color(red: 20 / 255, green: 23 / 255, blue: 32 / 255)
+    static let card = Color.black
 
     /// The app's zone colours: cool and calm up to warm and hot.
     static func zone(_ zone: Int?) -> Color {

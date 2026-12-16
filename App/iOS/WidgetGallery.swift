@@ -163,6 +163,6 @@ struct WidgetGallery: View {
 private struct AuraBackdropProxy: View {
     let tint: Color
     let second: Color
-    var body: some View { AuroraWidgetBackground(tint: tint, second: second) }
+    var body: some View { WidgetBackground(tint: tint, second: second) }
 }
 #endif

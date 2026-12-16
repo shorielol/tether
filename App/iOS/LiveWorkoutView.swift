@@ -309,10 +309,6 @@ private struct WorkoutSummaryView: View {
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)
-        .background {
-            Circle().fill(TetherBrand.ember.opacity(0.25)).frame(width: 420, height: 420).blur(radius: 90)
-                .offset(x: -120, y: -260).ignoresSafeArea()
-        }
     }
 
     private func cell(_ label: String, _ value: String) -> some View {

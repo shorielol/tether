@@ -1,11 +1,13 @@
 import SwiftUI
 import TetherCore
 
-/// Colour tokens from the approved Brand board (dark first).
+/// Colour tokens. Black: true black behind everything, solid grey cards, neutral greys for text, and
+/// colour kept for data (zones, Charge) and the one ember action per screen.
 enum TetherBrand {
-    static let ink = Color(red: 10 / 255, green: 12 / 255, blue: 16 / 255)
-    static let text = Color(red: 242 / 255, green: 244 / 255, blue: 247 / 255)
-    static let sub = Color(red: 163 / 255, green: 169 / 255, blue: 181 / 255)
+    static let ink = Color.black
+    static let text = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
+    /// Neutral secondary text, as iOS's dark secondary label (no blue cast).
+    static let sub = Color(red: 152 / 255, green: 152 / 255, blue: 159 / 255)
     static let ember = Color(red: 1, green: 138 / 255, blue: 76 / 255)
     static let dusk = Color(red: 140 / 255, green: 155 / 255, blue: 1)
     static let deep = Color(red: 79 / 255, green: 91 / 255, blue: 208 / 255)
@@ -13,9 +15,11 @@ enum TetherBrand {
     static let navy = Color(red: 27 / 255, green: 31 / 255, blue: 58 / 255)
     static let good = Color(red: 127 / 255, green: 214 / 255, blue: 168 / 255)
     static let headsUp = Color(red: 242 / 255, green: 184 / 255, blue: 75 / 255)
-    static let cardFill = Color.white.opacity(0.06)
-    static let cardStroke = Color.white.opacity(0.12)
-    static let track = Color.white.opacity(0.10)
+    /// iOS's dark grouped card colour, solid, so nothing shows through.
+    static let cardFill = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
+    /// Hairlines and dividers.
+    static let cardStroke = Color.white.opacity(0.08)
+    static let track = Color.white.opacity(0.12)
     /// Text on an ember button. White on ember fails contrast; this dark brown passes.
     static let onEmber = Color(red: 26 / 255, green: 14 / 255, blue: 6 / 255)
 
@@ -68,8 +72,7 @@ struct PrimaryButton: View {
     }
 }
 
-/// Aurora glass: a faint white fill over the backdrop, with an edge that catches light at the top.
-/// No blur: the backdrop is already soft, and a material per card costs frames while scrolling.
+/// A card: a solid dark-grey panel on black, as in Fitness and Health. No edge light, no blur.
 struct GlassPanel: ViewModifier {
     var cornerRadius: CGFloat = 24
 
@@ -77,17 +80,11 @@ struct GlassPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         content
             .background(TetherBrand.cardFill, in: shape)
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(colors: [Color.white.opacity(0.20), Color.white.opacity(0.06)],
-                                   startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1)
-            )
             .contentShape(shape)
     }
 }
 
-/// Content cards are Aurora glass panels with the standard padding.
+/// Content cards are panels with the standard padding.
 struct CardStyle: ViewModifier {
     var padding: CGFloat = 18
 

@@ -143,7 +143,7 @@ struct CompanionWidget: Widget {
     }
 }
 
-/// A home-screen face on the Aurora backdrop.
+/// A home-screen face on the black background.
 private struct HomeBody<Face: View>: View {
     let entry: CanvasEntry
     let tint: Color
@@ -153,7 +153,7 @@ private struct HomeBody<Face: View>: View {
 
     var body: some View {
         face(family)
-            .containerBackground(for: .widget) { AuroraWidgetBackground(tint: tint) }
+            .containerBackground(for: .widget) { WidgetBackground(tint: tint) }
             .widgetURL(URL(string: link))
     }
 }

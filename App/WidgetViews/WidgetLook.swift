@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Colours and the Aurora backdrop the widgets share. Compiled into the widget extension and, for the
+/// Colours and the black background the widgets share. Compiled into the widget extension and, for the
 /// debug widget gallery, the app. Widgets can't use `App/Shared`, so the tokens they need live here.
 enum WidgetPalette {
-    static let ink = Color(red: 10 / 255, green: 12 / 255, blue: 16 / 255)
-    static let text = Color(red: 242 / 255, green: 244 / 255, blue: 247 / 255)
-    static let sub = Color(red: 163 / 255, green: 169 / 255, blue: 181 / 255)
+    static let ink = Color.black
+    static let text = Color(red: 245 / 255, green: 245 / 255, blue: 247 / 255)
+    static let sub = Color(red: 152 / 255, green: 152 / 255, blue: 159 / 255)
     static let ember = Color(red: 1, green: 138 / 255, blue: 76 / 255)
     static let dusk = Color(red: 140 / 255, green: 155 / 255, blue: 1)
     static let duskLight = Color(red: 183 / 255, green: 192 / 255, blue: 1)
@@ -27,27 +27,13 @@ enum WidgetPalette {
     }
 }
 
-/// Ink with two soft glows: the main tint top left, a second colour bottom right. Static, so it costs
-/// nothing to draw again.
-struct AuroraWidgetBackground: View {
-    let tint: Color
-    var second: Color = WidgetPalette.dusk
+/// Plain black behind every widget, as Apple's own dark widgets. `tint` and `second` are kept so
+/// the call sites read the same; colour now lives in the widget's content, not its background.
+struct WidgetBackground: View {
+    var tint: Color = WidgetPalette.ink
+    var second: Color = WidgetPalette.ink
 
-    var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                WidgetPalette.ink
-                Circle().fill(tint.opacity(0.5))
-                    .frame(width: geo.size.height * 1.1, height: geo.size.height * 1.1)
-                    .blur(radius: geo.size.height * 0.22)
-                    .position(x: geo.size.height * 0.15, y: geo.size.height * 0.05)
-                Circle().fill(second.opacity(0.35))
-                    .frame(width: geo.size.height * 0.95, height: geo.size.height * 0.95)
-                    .blur(radius: geo.size.height * 0.22)
-                    .position(x: geo.size.width - geo.size.height * 0.05, y: geo.size.height * 1.05)
-            }
-        }
-    }
+    var body: some View { WidgetPalette.ink }
 }
 
 /// A small uppercase label, the widgets' eyebrow.

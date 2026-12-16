@@ -194,8 +194,8 @@ private struct TrendCard: View {
         return Chart(series.points) { point in
             let colour = TetherBrand.charge(ChargeZone(charge: point.value))
             BarMark(x: .value("Day", date(point.day), unit: .day), y: .value("Charge", point.value))
-                .foregroundStyle(LinearGradient(colors: [colour, colour.opacity(0.3)], startPoint: .top, endPoint: .bottom))
-                .opacity(point.day == best ? 1 : 0.7)
+                .foregroundStyle(colour)
+                .opacity(point.day == best ? 1 : 0.75)
                 .clipShape(.rect(cornerRadius: days <= 30 ? 4 : 1))
         }
         .chartYScale(domain: 0...100)

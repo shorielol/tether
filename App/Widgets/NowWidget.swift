@@ -25,7 +25,7 @@ private struct NowWidgetBody: View {
         NowFace(entry: entry, family: family)
             .containerBackground(for: .widget) {
                 if family != .accessoryRectangular {
-                    AuroraWidgetBackground(tint: NowContent(entry: entry).tint == WidgetPalette.text
+                    WidgetBackground(tint: NowContent(entry: entry).tint == WidgetPalette.text
                                            ? WidgetPalette.zone(entry.zoneName) : NowContent(entry: entry).tint)
                 }
             }
@@ -37,7 +37,7 @@ struct TonightWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "tether.tonight", provider: NowProvider()) { entry in
             TonightFace(plan: entry.plan)
-                .containerBackground(for: .widget) { AuroraWidgetBackground(tint: WidgetPalette.dusk, second: WidgetPalette.duskLight) }
+                .containerBackground(for: .widget) { WidgetBackground(tint: WidgetPalette.dusk, second: WidgetPalette.duskLight) }
                 .widgetURL(URL(string: "tether://sleep"))
         }
         .configurationDisplayName("Tonight")

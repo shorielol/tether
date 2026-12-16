@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 import TetherCore
 
-/// Last night's vitals, Aurora style: the early warning as a chip, HRV as the hero with its week, then
+/// Last night's vitals: the early warning as a chip, HRV as the hero with its week, then
 /// the other vitals as glass tiles, each on its own normal band. A tile opens its week below the grid.
 /// Blood oxygen is the strap's own nightly %, shown as experimental.
 struct HealthView: View {

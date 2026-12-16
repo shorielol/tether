@@ -1,7 +1,7 @@
 import Combine
 import SwiftUI
 
-/// Motion tokens for the Aurora design. Every animated view reads `calmMotion` and falls back to a
+/// Motion tokens. Every animated view reads `calmMotion` and falls back to a
 /// plain fade (or no motion) when Reduce Motion or Low Power Mode is on.
 enum Motion {
     /// Numbers and cards arriving.
@@ -17,7 +17,6 @@ enum Motion {
     /// Delay between items that arrive in sequence.
     static let stagger = 0.07
     /// The ambient backdrop's frame rate: slow drift doesn't need more.
-    static let ambientFPS = 15.0
 }
 
 extension EnvironmentValues {

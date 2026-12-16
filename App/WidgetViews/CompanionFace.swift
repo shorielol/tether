@@ -59,7 +59,6 @@ struct CompanionCharacter: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(expression.glow.opacity(0.45)).frame(width: 120, height: 120).blur(radius: 30)
             ZStack {
                 ring(WidgetPalette.ember, x: -16)
                 ring(WidgetPalette.dusk, x: 16)
