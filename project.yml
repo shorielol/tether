@@ -39,8 +39,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        UIBackgroundModes: [bluetooth-central]
+        UIBackgroundModes: [bluetooth-central, location]
         NSBluetoothAlwaysUsageDescription: "Tether reads your strap's heart rate over Bluetooth, all night, and keeps it on your phone."
+        NSLocationWhenInUseUsageDescription: "Tether uses GPS during a run, walk, hike or ride to measure distance, pace and your route. It stays on your phone."
         NSSupportsLiveActivities: true
         NSHealthShareUsageDescription: "Tether reads your iPhone's steps and workouts from other apps, to show them next to the strap's."
         NSHealthUpdateUsageDescription: "Tether saves the strap's sleep, heart rate, HRV, breathing rate and workouts to Apple Health, if you turn it on."

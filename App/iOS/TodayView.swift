@@ -4,7 +4,7 @@ import TetherSnapshot
 
 /// The screens a Today card opens.
 enum TodayDetail: String, Hashable {
-    case stress, effort, recovery, sleep, marks, breathe, coach, energy
+    case stress, effort, recovery, sleep, marks, breathe, coach, energy, runs
 }
 
 struct TodayView: View {
@@ -76,6 +76,8 @@ struct TodayView: View {
             CoachView()
         case .energy:
             EnergyView()
+        case .runs:
+            RunsView()
         }
     }
 
@@ -121,6 +123,7 @@ struct TodayView: View {
                 }
             }
             TodayTiles()
+            DetailLink(.runs) { RunsCard() }
             SyncLine().frame(maxWidth: .infinity)
         }
         .refreshable { await model.syncNow() }

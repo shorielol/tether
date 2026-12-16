@@ -23,13 +23,25 @@ public struct LiveWorkout: Codable, Equatable, Sendable {
     private var lastReadingAt: Int?
     private var pausedSeconds = 0
     private var pausedAt: Int?
+    /// The GPS route, for outdoor kinds. Optional, so workouts saved before routes still decode.
+    public private(set) var track: RunTrack?
 
-    public init(kind: Workout.Kind, start: Int, maxHR: Int, effortAtStart: Double?, stepsAtStart: Int?) {
+    public init(kind: Workout.Kind, start: Int, maxHR: Int, effortAtStart: Double?, stepsAtStart: Int?,
+                tracksRoute: Bool = false) {
         self.kind = kind
         self.start = start
         self.maxHR = maxHR
         self.effortAtStart = effortAtStart
         self.stepsAtStart = stepsAtStart
+        self.track = tracksRoute ? RunTrack() : nil
+    }
+
+    /// One GPS fix, tagged with the latest heart rate. Ignored while paused or without a route.
+    public func adding(fix: TrackPoint) -> LiveWorkout {
+        guard !isPaused, let track else { return self }
+        var next = self
+        next.track = track.adding(fix.with(bpm: currentBPM))
+        return next
     }
 
     public var isPaused: Bool { pausedAt != nil }
@@ -63,6 +75,7 @@ public struct LiveWorkout: Codable, Equatable, Sendable {
         var next = self
         next.pausedSeconds += max(time - pausedAt, 0)
         next.pausedAt = nil
+        next.track = track?.resumed()
         // The next reading starts a fresh run of seconds rather than spanning the pause.
         next.lastReadingAt = nil
         return next

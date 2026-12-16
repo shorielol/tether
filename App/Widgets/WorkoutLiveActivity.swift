@@ -23,6 +23,16 @@ struct WorkoutLiveActivity: Widget {
                     WorkoutClock(status: status).font(.subheadline.weight(.semibold)).padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                    if status.isRoute {
+                        HStack(alignment: .firstTextBaseline) {
+                            RouteStat(value: status.distanceText, unit: "km").font(.system(size: 34, weight: .bold, design: .rounded))
+                            Spacer()
+                            RouteStat(value: status.paceText, unit: "/km").font(.system(size: 22, weight: .semibold, design: .rounded))
+                            Spacer()
+                            WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.system(size: 22, weight: .semibold))
+                        }
+                        .padding(.horizontal, 4)
+                    } else {
                     HStack(alignment: .firstTextBaseline) {
                         WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.system(size: 34, weight: .bold))
                         Spacer()
@@ -30,11 +40,21 @@ struct WorkoutLiveActivity: Widget {
                             .foregroundStyle(WorkoutPalette.zone(status.zone))
                     }
                     .padding(.horizontal, 4)
+                    }
                 }
             } compactLeading: {
-                WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.caption.weight(.semibold))
+                if status.isRoute {
+                    RouteStat(value: status.distanceText, unit: "km").font(.caption.weight(.semibold))
+                } else {
+                    WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.caption.weight(.semibold))
+                }
             } compactTrailing: {
-                WorkoutClock(status: status).font(.caption.weight(.semibold)).frame(maxWidth: 52)
+                if status.isRoute {
+                    Text(status.paceText).font(.caption.weight(.semibold)).monospacedDigit()
+                        .foregroundStyle(WorkoutPalette.ember).frame(maxWidth: 52)
+                } else {
+                    WorkoutClock(status: status).font(.caption.weight(.semibold)).frame(maxWidth: 52)
+                }
             } minimal: {
                 Image(systemName: "heart.fill").foregroundStyle(WorkoutPalette.zone(status.zone))
             }
@@ -59,12 +79,22 @@ private struct WorkoutBanner: View {
                 Text(WorkoutStatus.zoneLabel(status.zone)).font(.subheadline.weight(.semibold))
                     .foregroundStyle(WorkoutPalette.zone(status.zone))
             }
-            HStack(alignment: .firstTextBaseline) {
-                WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.system(size: 36, weight: .bold))
-                Text("bpm").font(.subheadline).foregroundStyle(WorkoutPalette.sub)
-                Spacer()
-                Text("Effort " + (status.effort.map { String(format: "%.1f", $0) } ?? "–"))
-                    .font(.headline).monospacedDigit()
+            if status.isRoute {
+                HStack(alignment: .firstTextBaseline) {
+                    RouteStat(value: status.distanceText, unit: "km").font(.system(size: 40, weight: .heavy, design: .rounded))
+                    Spacer()
+                    RouteStat(value: status.paceText, unit: "/km").font(.system(size: 24, weight: .bold, design: .rounded))
+                    Spacer()
+                    WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.system(size: 24, weight: .bold))
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    WorkoutBPM(bpm: status.bpm, zone: status.zone).font(.system(size: 36, weight: .bold))
+                    Text("bpm").font(.subheadline).foregroundStyle(WorkoutPalette.sub)
+                    Spacer()
+                    Text("Effort " + (status.effort.map { String(format: "%.1f", $0) } ?? "–"))
+                        .font(.headline).monospacedDigit()
+                }
             }
             EffortTrack(status: status)
         }
@@ -103,6 +133,20 @@ private struct WorkoutBPM: View {
             Image(systemName: "heart.fill").font(.caption).foregroundStyle(WorkoutPalette.zone(zone))
             Text(bpm.map(String.init) ?? "–").monospacedDigit().foregroundStyle(WorkoutPalette.zone(zone))
         }
+    }
+}
+
+/// A number with its unit in smaller, dimmer type: "4.82 km", "5:37 /km".
+private struct RouteStat: View {
+    let value: String
+    let unit: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(value).monospacedDigit()
+            Text(unit).font(.caption.weight(.semibold)).foregroundStyle(WorkoutPalette.sub)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -145,4 +189,6 @@ enum WorkoutPalette {
 } contentStates: {
     WorkoutStatus(bpm: 158, zone: 4, effort: 61.3, targetLow: 55, targetHigh: 75,
                   startedAt: .now.addingTimeInterval(-1_421), pausedSeconds: 0, pausedFor: nil)
+    WorkoutStatus(bpm: 148, zone: 3, effort: 52.0, targetLow: 55, targetHigh: 75,
+                  startedAt: .now.addingTimeInterval(-1_626), pausedSeconds: 0, pausedFor: nil, metres: 4_823, paceSeconds: 337)
 }

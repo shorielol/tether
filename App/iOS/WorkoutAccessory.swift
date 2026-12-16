@@ -19,7 +19,7 @@ struct WorkoutAccessory: View {
             Menu {
                 Section("Start activity") {
                     ForEach(Workout.Kind.allCases, id: \.self) { kind in
-                        Button(kind.name, systemImage: kind.symbol) { model.workout.start(kind) }
+                        Button(kind.name, systemImage: kind.symbol) { model.workout.choose(kind) }
                     }
                 }
                 Button("Quick check up", systemImage: "checklist", action: checkUp)

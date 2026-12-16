@@ -37,11 +37,14 @@
 	<string>Tether reads your iPhone's steps and workouts from other apps, to show them next to the strap's.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Tether saves the strap's sleep, heart rate, HRV, breathing rate and workouts to Apple Health, if you turn it on.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Tether uses GPS during a run, walk, hike or ride to measure distance, pace and your route. It stays on your phone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
+		<string>location</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import HealthKit
 import Observation
@@ -33,6 +34,7 @@ final class HealthSync {
     static let isAvailable = HKHealthStore.isHealthDataAvailable()
 
     private let store = HKHealthStore()
+    private let routes = RouteStore.onThisPhone()
     private let ledger = HealthLedger()
     private let defaults: UserDefaults
     private var lastRun: Date?
@@ -167,26 +169,58 @@ final class HealthSync {
         let dayStart = Int(Calendar.current.startOfDay(for: .now).timeIntervalSince1970)
         // A workout deleted in Tether today goes from Health too.
         for key in ledger.keys(prefix: "workout.") where !current.contains(key) && (Int(key.dropFirst(8)) ?? 0) >= dayStart {
-            try await replace(key, with: [], types: [HKWorkoutType.workoutType()])
+            try await replace(key, with: [], types: Self.workoutTypes)
             ledger.forget(key)
             wrote = true
         }
         for workout in workouts {
             let key = "workout.\(workout.start)"
-            let fingerprint = HealthExport.fingerprint(workout)
+            let route = routes.load(start: workout.start)
+            // A route saved after the workout makes it write again, this time with distance and the map.
+            let fingerprint = HealthExport.fingerprint(workout) + (route.map { "|route\($0.track.points.count)" } ?? "")
             guard ledger.needsWrite(key, fingerprint: fingerprint) else { continue }
-            try await replace(key, with: [], types: [HKWorkoutType.workoutType()])
+            try await replace(key, with: [], types: Self.workoutTypes)
             let config = HKWorkoutConfiguration()
             config.activityType = Self.activity(workout.kind)
             let builder = HKWorkoutBuilder(healthStore: store, configuration: config, device: nil)
             try await builder.beginCollection(at: Self.date(workout.start))
             try await builder.addMetadata([Self.tagKey: key])
+            if let route, let distance = Self.distanceSample(route, end: workout.end, key: key) {
+                try? await builder.addSamples([distance])
+            }
             try await builder.endCollection(at: Self.date(workout.end))
-            _ = try await builder.finishWorkout()
+            let saved = try await builder.finishWorkout()
+            if let route, let saved { await attachRoute(route, to: saved, key: key) }
             ledger.wrote(key, fingerprint: fingerprint)
             wrote = true
         }
         return wrote
+    }
+
+    /// The run's GPS route on the Health workout, so its map shows in Fitness and other apps. Not fatal:
+    /// with Health access granted before routes existed, this fails until iOS asks again.
+    private func attachRoute(_ run: SavedRun, to workout: HKWorkout, key: String) async {
+        let locations = run.track.points.map { point in
+            CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lon),
+                       altitude: point.altitude ?? 0, horizontalAccuracy: point.accuracy,
+                       verticalAccuracy: point.altitude == nil ? -1 : 10,
+                       timestamp: Date(timeIntervalSince1970: point.ts))
+        }
+        guard locations.count > 1 else { return }
+        let builder = HKWorkoutRouteBuilder(healthStore: store, device: nil)
+        do {
+            try await builder.insertRouteData(locations)
+            _ = try await builder.finishRoute(with: workout, metadata: [Self.tagKey: key])
+        } catch {
+            lastError = "Couldn't add the route to Health: \(error.localizedDescription)"
+        }
+    }
+
+    static func distanceSample(_ run: SavedRun, end: Int, key: String) -> HKQuantitySample? {
+        guard run.track.distance > 0 else { return nil }
+        let type = run.kind == .cycle ? HKQuantityType(.distanceCycling) : HKQuantityType(.distanceWalkingRunning)
+        return HKQuantitySample(type: type, quantity: HKQuantity(unit: .meter(), doubleValue: run.track.distance),
+                                start: date(run.start), end: date(end), metadata: [tagKey: key])
     }
 
     /// Deletes what Tether wrote under `key`, then saves `samples` in its place.
@@ -223,9 +257,14 @@ final class HealthSync {
 
     static let bpm = HKUnit.count().unitDivided(by: .minute())
 
+    /// Everything one workout writes, all tagged with its key, so a rewrite replaces it all.
+    static let workoutTypes: [HKObjectType] = [HKWorkoutType.workoutType(), HKSeriesType.workoutRoute(),
+                                                HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling)]
+
     static var shareTypes: Set<HKSampleType> {
         [HKCategoryType(.sleepAnalysis), HKQuantityType(.heartRate), HKQuantityType(.restingHeartRate),
-         HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.respiratoryRate), HKWorkoutType.workoutType()]
+         HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.respiratoryRate), HKWorkoutType.workoutType(),
+         HKSeriesType.workoutRoute(), HKQuantityType(.distanceWalkingRunning), HKQuantityType(.distanceCycling)]
     }
 
     static var readTypes: Set<HKObjectType> {

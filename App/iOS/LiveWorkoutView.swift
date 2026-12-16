@@ -7,8 +7,15 @@ struct LiveWorkoutScreen: View {
 
     var body: some View {
         Group {
-            if let summary = model.workout.summary {
+            if let kind = model.workout.pending {
+                RunStartView(kind: kind)
+            } else if let summary = model.workout.summary, let run = summary.run {
+                RunSummaryView(run: run, summary: summary) { model.workout.close() }
+            } else if let summary = model.workout.summary {
                 WorkoutSummaryView(summary: summary)
+            } else if let live = model.workout.live, let track = live.track {
+                // Mid-run the layout must hold: text grows to the second accessibility size, no further.
+                LiveRunView(live: live, track: track).dynamicTypeSize(...DynamicTypeSize.accessibility2)
             } else if let live = model.workout.live {
                 LiveWorkoutView(live: live)
             } else {
@@ -36,7 +43,7 @@ private struct LiveWorkoutView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
+            WorkoutHeader(live: live)
             Spacer(minLength: 8)
             ZoneDial(bpm: live.isPaused ? nil : live.currentBPM, maxHR: live.maxHR, effort: model.today?.effort, target: target)
             Spacer(minLength: 8)
@@ -63,30 +70,6 @@ private struct LiveWorkoutView: View {
                 .ignoresSafeArea()
         }
         .haptic(.impact(weight: .medium), trigger: zone)
-    }
-
-    private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(live.kind.name + (live.isPaused ? " · paused" : ""))
-                    .font(.caption.weight(.bold)).textCase(.uppercase).tracking(1.4)
-                    .foregroundStyle(TetherBrand.zone(max(zone, 3)))
-                WorkoutClock(workout: live).font(.system(size: 30, weight: .bold))
-            }
-            Spacer()
-            Button { model.workout.isShowing = false } label: {
-                Image(systemName: "chevron.down").font(.body.weight(.semibold)).frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.1), in: .circle)
-            }
-            .accessibilityLabel("Hide, keep recording")
-            Button { model.workout.togglePause() } label: {
-                Image(systemName: live.isPaused ? "play.fill" : "pause.fill").font(.body).frame(width: 44, height: 44)
-                    .background(Color.white.opacity(0.1), in: .circle)
-            }
-            .accessibilityLabel(live.isPaused ? "Resume" : "Pause")
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 8)
     }
 
     private var stats: some View {

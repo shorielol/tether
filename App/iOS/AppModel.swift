@@ -147,6 +147,7 @@ final class AppModel {
         refreshDeviceState()
         watchDeviceState()
         startMorningLoop()
+        loadRuns()
         workout.attach(self)
         #if DEBUG
         workout.startDebugIfAsked()
@@ -530,6 +531,46 @@ final class AppModel {
 
     let workoutEdits = WorkoutEdits()
     private(set) var workouts: [Workout] = []
+
+    /// Saved runs with their routes, newest first, for the Runs screen and personal bests.
+    let routes = RouteStore.onThisPhone()
+    private(set) var runs: [SavedRun] = []
+
+    func loadRuns() {
+        runs = routes.all()
+    }
+
+    /// Saves a finished outdoor workout's route on the phone, then a .gpx of it in the shared folder
+    /// (when one is paired), at routes/YYYY/MM/<start>.gpx.
+    func saveRun(_ run: SavedRun) async {
+        do {
+            try routes.save(run)
+        } catch {
+            folderError = "Couldn't save the route on this phone: \(error.localizedDescription)"
+            return
+        }
+        loadRuns()
+        guard let data = UserDefaults.standard.data(forKey: Self.folderKey),
+              let (folder, _) = SharedFolder.resolve(data) else { return }
+        let gpx = GPXWriter.gpx(run.track, name: run.name)
+        let path = SavedRun.gpxPath(start: run.start)
+        do {
+            try await Task.detached(priority: .utility) { try folder.withAccess { try folder.write(gpx, to: path) } }.value
+        } catch {
+            folderError = "Couldn't save the route to your folder: \(error.localizedDescription)"
+        }
+    }
+
+    /// Removes a run's route from the phone. The workout itself, and any .gpx already in the shared
+    /// folder, stay.
+    func deleteRun(start: Int) {
+        do {
+            try routes.delete(start: start)
+        } catch {
+            folderError = "Couldn't delete the route: \(error.localizedDescription)"
+        }
+        loadRuns()
+    }
 
     /// Changes a workout's type, deletes one, or adds one, then re-reads the day.
     func editWorkouts(_ change: (WorkoutEdits) -> Void) {

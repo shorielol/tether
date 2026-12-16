@@ -47,6 +47,7 @@ struct MainTabs: View {
         case "marks": Destination(section: .today, path: [.marks])
         case "breathe": Destination(section: .today, path: [.breathe])
         case "coach": Destination(section: .today, path: [.coach])
+        case "runs": Destination(section: .today, path: [.runs])
         default: nil
         }
     }
@@ -104,7 +105,7 @@ struct MainTabs: View {
         }
         .confirmationDialog("Start an activity", isPresented: $showingKinds, titleVisibility: .visible) {
             ForEach(Workout.Kind.allCases, id: \.self) { kind in
-                Button(kind.name) { model.workout.start(kind) }
+                Button(kind.name) { model.workout.choose(kind) }
             }
         }
         .fullScreenCover(isPresented: Binding(get: { model.workout.isShowing }, set: { model.workout.isShowing = $0 })) {
